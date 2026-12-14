@@ -238,47 +238,6 @@ int arbre_insert(Arbre* arbre, const char* mot) {
     return 1;
 }
 
-/* Cherche un mot dans l'arbre et renvoie 0 si le mot est présent, 1 s'il est seulement un préfixe, 2 sinon. */
-int arbre_find(const Arbre* arbre, const char* mot) {
-    /* L'arbre et le mot doivent exister */
-    if (arbre == NULL || mot == NULL) {
-        return 2;
-    }
-
-    /* Le tableau doit avoir été initialisé */
-    if (arbre->cellule == NULL) {
-        return 2;
-    }
-
-    /* Le mot ne doit pas être vide */
-    if (mot[0] == '\0') {
-        return 2;
-    }
-
-    /* Niveau de départ : la racine (0) si l'arbre n'est pas vide */
-    int premier_frere = (arbre->nb_cellules == 0) ? NO_INDEX : 0;
-    int idx_atm = NO_INDEX;
-
-    /* Descente lettre par lettre, sans création */
-    for (int i = 0; mot[i] != '\0'; i++) {
-        idx_atm = find_cellule(arbre, premier_frere, mot[i]);
-
-        /* Lettre absente : ni mot ni préfixe */
-        if (idx_atm == NO_INDEX) {
-            return 2;
-        }
-
-        /* On descend d'un niveau */
-        premier_frere = arbre->cellule[idx_atm].fils;
-    }
-
-    /* Toutes les lettres trouvées : fin_mot tranche entre mot et préfixe */
-    if (arbre->cellule[idx_atm].fin_mot == 1) {
-        return 0;
-    }
-    return 1;
-}
-
 /* Écrit l'arbre dans un fichier binaire .lex : en-tête puis tableau de cellules.
    Renvoie 1 si succès, 0 sinon. */
 int lex_write(const Arbre* arbre, const char* chemin) {
@@ -317,56 +276,133 @@ int lex_write(const Arbre* arbre, const char* chemin) {
     return 1;
 }
 
-/* Charge un fichier .lex dans un arbre (non initialisé) et renvoie 1 si succès, 0 sinon. */
-int lex_read(Arbre* arbre, const char* chemin) {
-    if (arbre == NULL || chemin == NULL) {
-        return 0;
+/* Cherche un mot dans l'arbre en mémoire : 0 = mot, 1 = préfixe, 2 = absent. */
+int arbre_find(const Arbre* arbre, const char* mot) {
+    if (arbre == NULL || mot == NULL || arbre->cellule == NULL) {
+        return 2;
+    }
+    if (mot[0] == '\0') {
+        return 2;
     }
 
-    /* Ouverture en binaire */
-    FILE* f = fopen(chemin, "rb");
-    if (f == NULL) {
-        return 0;
+    int premier_frere = (arbre->nb_cellules == 0) ? NO_INDEX : 0;
+    int idx_atm = NO_INDEX;
+
+    for (int i = 0; mot[i] != '\0'; i++) {
+        idx_atm = find_cellule(arbre, premier_frere, mot[i]);
+        if (idx_atm == NO_INDEX) {
+            return 2;
+        }
+        premier_frere = arbre->cellule[idx_atm].fils;
     }
 
-    /* Lecture de l'en-tête */
-    Entete entete;
-    if (fread(&entete, sizeof(Entete), 1, f) != 1) {
-        fclose(f);
+    if (arbre->cellule[idx_atm].fin_mot == 1) {
         return 0;
     }
-
-    /* Vérification : le fichier doit correspondre à nos structures */
-    if (entete.taille_entete != (int) sizeof(Entete)
-        || entete.taille_cellule != (int) sizeof(Cellule)
-        || entete.nb_cellules < 0 || entete.nb_mots < 0) {
-        fclose(f);
-        return 0;
-    }
-
-    /* Allocation du tableau à la taille exacte (au moins 1 pour éviter malloc(0)) */
-    int capacite = (entete.nb_cellules > 0) ? entete.nb_cellules : 1;
-    Cellule* cellules = malloc(capacite * sizeof(Cellule));
-    if (cellules == NULL) {
-        fclose(f);
-        return 0;
-    }
-
-    /* Lecture des cellules d'un coup */
-    size_t nb = (size_t) entete.nb_cellules;
-    if (nb > 0 && fread(cellules, sizeof(Cellule), nb, f) != nb) {
-        free(cellules);
-        fclose(f);
-        return 0;
-    }
-
-    fclose(f);
-
-    /* Remplissage de l'arbre */
-    arbre->cellule = cellules;
-    arbre->nb_cellules = entete.nb_cellules;
-    arbre->nb_mots = entete.nb_mots;
-    arbre->capacite = capacite;
     return 1;
 }
 
+
+/* Lit UNE cellule à l'indice donné. Renvoie 1 si succès, 0 sinon. */
+int dico_lire_cellule(const Dictionnaire* d, int indice, Cellule* c) {
+    if (d == NULL || d->f == NULL || c == NULL) {
+        return 0;
+    }
+    if (indice < 0 || indice >= d->entete.nb_cellules) {
+        return 0;
+    }
+
+    long offset = (long) d->entete.taille_entete
+                + (long) indice * (long) d->entete.taille_cellule;
+    if (fseek(d->f, offset, SEEK_SET) != 0) {
+        return 0;
+    }
+    return fread(c, sizeof(Cellule), 1, d->f) == 1;
+}
+
+/* Parcourt la liste des frères à partir de "indice" (par frere) et
+   cherche la lettre. Renvoie l'indice trouvé, NO_INDEX si absente,
+   LECTURE_ERREUR en cas d'échec de lecture. "trouvee" reçoit la cellule. */
+static int dico_trouver_frere(const Dictionnaire* d, int indice,
+                              char lettre, Cellule* trouvee) {
+    int courant = indice;
+
+    while (courant != NO_INDEX) {
+        Cellule c;
+        if (!dico_lire_cellule(d, courant, &c)) {
+            return LECTURE_ERREUR;
+        }
+        if (c.lettre == lettre) {
+            *trouvee = c;
+            return courant;
+        }
+        courant = c.frere;
+    }
+    return NO_INDEX;
+}
+
+/* Ouvre le .lex en binaire et lit seulement l'en-tête.
+   Renvoie 1 si succès, 0 sinon. */
+int dico_ouvrir(Dictionnaire* d, const char* chemin) {
+    if (d == NULL || chemin == NULL) {
+        return 0;
+    }
+
+    d->f = fopen(chemin, "rb");
+    if (d->f == NULL) {
+        return 0;
+    }
+
+    if (fread(&d->entete, sizeof(Entete), 1, d->f) != 1) {
+        fclose(d->f);
+        d->f = NULL;
+        return 0;
+    }
+
+    /* Vérifie que le fichier correspond à nos structures */
+    if (d->entete.taille_entete != (int) sizeof(Entete)
+        || d->entete.taille_cellule != (int) sizeof(Cellule)
+        || d->entete.nb_cellules < 0 || d->entete.nb_mots < 0) {
+        fclose(d->f);
+        d->f = NULL;
+        return 0;
+    }
+    return 1;
+}
+
+/* Recherche un mot en lisant les cellules du chemin uniquement.
+   Renvoie 0 mot présent, 1 préfixe seulement, 2 absent,
+   -1 erreur de lecture. */
+int dico_chercher(const Dictionnaire* d, const char* mot) {
+    if (d == NULL || d->f == NULL || mot == NULL || mot[0] == '\0') {
+        return 2;
+    }
+    if (d->entete.nb_cellules == 0) {
+        return 2;
+    }
+
+    int niveau = 0;              /* la racine est à l'indice 0 */
+    Cellule c;
+
+    for (int i = 0; mot[i] != '\0'; i++) {
+        int idx = dico_trouver_frere(d, niveau, mot[i], &c);
+        if (idx == LECTURE_ERREUR) {
+            return -1;
+        }
+        if (idx == NO_INDEX) {
+            return 2;            /* lettre absente : ni mot ni préfixe */
+        }
+        niveau = c.fils;         /* on descend d'un niveau */
+    }
+
+    /* La dernière cellule trouvée dit si c'est un mot complet */
+    return (c.fin_mot == 1) ? 0 : 1;
+}
+
+/* Ferme le fichier et remet le handle à NULL. */
+void dico_fermer(Dictionnaire* d) {
+    if (d != NULL && d->f != NULL) {
+        fclose(d->f);
+        d->f = NULL;
+    }
+}

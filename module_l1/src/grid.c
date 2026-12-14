@@ -6,9 +6,7 @@
 
 /* Remplit la grille avec les cases passées en argument et renvoie 1 si succès, 0 si une case est invalide. */
 int grid_remplir(Grille* g, int lignes, int colonnes, char* cases[]) {
-    if (g == NULL || cases == NULL ||
-        lignes <= 0 || colonnes <= 0 ||
-        lignes * colonnes > 16) {
+    if (g == NULL || cases == NULL || lignes <= 0 || colonnes <= 0 ) {
         return 0;
     }
     /* Alloue la mémoire et initialise les dimensions. */
@@ -185,4 +183,80 @@ int grid_find_path(const Grille* g,const char* mot,int chemin[],int* longueur_ch
 
     free(utilisees);
     return 0;
+}
+
+/* Lit frequences.txt : une ligne "LETTRE POIDS" (ex : A 9). Renvoie 1 si succès, 0 sinon. */
+int grid_lire_frequences(const char* chemin, Frequence tab[], int max, int* nb) {
+    if (chemin == NULL || tab == NULL || nb == NULL) {
+        return 0;
+    }
+
+    FILE* f = fopen(chemin, "r");
+    if (f == NULL) {
+        return 0;
+    }
+
+    char lettre[8];
+    int poids;
+    *nb = 0;
+
+    while (*nb < max && fscanf(f, "%7s %d", lettre, &poids) == 2) {
+        if (strlen(lettre) > 2 || poids <= 0) {
+            fclose(f);
+            return 0;
+        }
+        strcpy(tab[*nb].lettre, lettre);
+        tab[*nb].poids = poids;
+        (*nb)++;
+    }
+
+    fclose(f);
+    return (*nb > 0);
+}
+
+/* Tire une lettre selon les poids (fonction interne). */
+static const char* tirer_lettre(const Frequence tab[], int nb, int total) {
+    int r = rand() % total;
+    int cumul = 0;
+
+    for (int i = 0; i < nb; i++) {
+        cumul += tab[i].poids;
+        if (r < cumul) {
+            return tab[i].lettre;
+        }
+    }
+    return tab[nb - 1].lettre;
+}
+
+/* Remplit une grille déjà initialisée avec des lettres tirées au hasard. Renvoie 1 si succès. */
+int grid_generer(Grille* g, const Frequence tab[], int nb) {
+    if (g == NULL || g->cases == NULL || tab == NULL || nb <= 0) {
+        return 0;
+    }
+
+    int total = 0;
+    for (int i = 0; i < nb; i++) {
+        total += tab[i].poids;
+    }
+    if (total <= 0) {
+        return 0;
+    }
+
+    for (int i = 0; i < g->lignes * g->colonnes; i++) {
+        strcpy(g->cases[i], tirer_lettre(tab, nb, total));
+    }
+    return 1;
+}
+
+/* Affiche la grille, une rangée par ligne. */
+void grid_afficher(const Grille* g) {
+    if (g == NULL || g->cases == NULL) {
+        return;
+    }
+    for (int l = 0; l < g->lignes; l++) {
+        for (int c = 0; c < g->colonnes; c++) {
+            printf("%s ", g->cases[l * g->colonnes + c]);
+        }
+        printf("\n");
+    }
 }
