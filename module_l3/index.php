@@ -84,7 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $envoye = function_exists('envoyer_mail_reset') ? envoyer_mail_reset($email, $lien) : false;
             if (!$envoye) {
-                error_log('Echec envoi courriel de reinitialisation pour ' . $email);
+                error_log('Echec envoi courriel de reinitialisation.');
             }
 
             if (defined('MODE_DEV') && MODE_DEV) {

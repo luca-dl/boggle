@@ -240,45 +240,50 @@ function afficher_header(bool $afficherBoutonMenu = true): void
 function envoyer_mail_reset(string $destinataire, string $lien): bool
 {
     $sujet = 'Réinitialisation de votre mot de passe - Boggle';
-    $corps = "Pour choisir un nouveau mot de passe, ouvrez ce lien (valable 1 heure) :\n" . $lien;
+    $corps = "Pour choisir un nouveau mot de passe, ouvrez ce lien :\n" . $lien;
 
-    // Production : API relais obligatoire (clé en variable d'environnement, jamais dans Git)
-    $apiKey = getenv('BOGGLE_MAIL_API_KEY') ?: '';
-    $apiUrl = getenv('BOGGLE_MAIL_API_URL') ?: '';
-
-    if ($apiKey !== '' && $apiUrl !== '') {
+    // Production / en ligne : relais officiel (clé lue dans RELAY_API_KEY)
+    $cleRelais = getenv('RELAY_API_KEY');
+    if (is_string($cleRelais) && $cleRelais !== '') {
         if (!function_exists('curl_init')) {
-            error_log('Extension cURL absente pour l envoi API mail.');
+            error_log('Relais : extension cURL absente');
             return false;
         }
 
         $payload = json_encode([
-            'to'      => $destinataire,
-            'subject' => $sujet,
-            'text'    => $corps,
-        ], JSON_UNESCAPED_UNICODE);
+            'type' => 'password_reset',
+            'to'   => $destinataire,
+            'link' => $lien,
+        ], JSON_UNESCAPED_SLASHES);
 
-        $ch = curl_init($apiUrl);
+        if ($payload === false) {
+            error_log('Relais : encodage JSON impossible');
+            return false;
+        }
+
+        $ch = curl_init('https://tfressin.fr/elearning/api/v1/send');
         curl_setopt_array($ch, [
             CURLOPT_POST           => true,
             CURLOPT_POSTFIELDS     => $payload,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT        => 10,
             CURLOPT_HTTPHEADER     => [
+                'Authorization: Bearer ' . $cleRelais,
                 'Content-Type: application/json',
-                'Authorization: Bearer ' . $apiKey,
             ],
         ]);
 
         $reponse = curl_exec($ch);
-        $codeHttp = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $erreurCurl = curl_error($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        $errCurl = curl_error($ch);
         curl_close($ch);
 
-        if ($reponse === false || $codeHttp < 200 || $codeHttp >= 300) {
-            error_log("Erreur API mail (HTTP {$codeHttp}) : {$erreurCurl}");
+        if ($reponse === false || $code !== 202) {
+            $extrait = is_string($reponse) ? substr($reponse, 0, 160) : '';
+            error_log("Relais : code {$code} | curl: {$errCurl} | rep: {$extrait}");
             return false;
         }
+
         return true;
     }
 
