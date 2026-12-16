@@ -1,0 +1,13 @@
+.git
+.gitignore
+.env
+.env.*
+*.sqlite
+*.db
+*.log
+*.md
+Dockerfile
+.dockerignore
+module_l2/
+module_l3/uploads/*
+!module_l3/uploads/.gitkeep

@@ -1,0 +1,16 @@
+Options -Indexes
+
+<FilesMatch "(^\.|\.(env|sql|sqlite|db|log|bak|ini|md)$|^(Dockerfile|docker-compose\.yml)$)">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^uploads/.*\.(php|phtml|php3|php4|php5|php7|php8|phar|cgi|pl|py|sh)$ - [F,L,NC]
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "no-referrer"
+</IfModule>

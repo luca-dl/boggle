@@ -1,4 +1,17 @@
 <?php
+define('BOGGLE_C_DIR', realpath(__DIR__ . '/../module_l1/bin') ?: '');
+define('BOGGLE_BIN_GRID_BUILD', BOGGLE_C_DIR !== '' ? BOGGLE_C_DIR . '/grid_build' : '');
+define('BOGGLE_BIN_GRID_PATH', BOGGLE_C_DIR !== '' ? BOGGLE_C_DIR . '/grid_path' : '');
+define('BOGGLE_BIN_DICO_LOOKUP', BOGGLE_C_DIR !== '' ? BOGGLE_C_DIR . '/dictionnary_lookup' : '');
+define('BOGGLE_BIN_SCORE', BOGGLE_C_DIR !== '' ? BOGGLE_C_DIR . '/score' : '');
+define('BOGGLE_BIN_SOLVE', BOGGLE_C_DIR !== '' ? BOGGLE_C_DIR . '/solve' : '');
+
+define('BOGGLE_FICHIER_FREQ', realpath(__DIR__ . '/../module_l1bis/frequences.txt') ?: '');
+define('BOGGLE_FICHIER_LEX', realpath(__DIR__ . '/../module_l1bis/dico.lex') ?: '');
+
+define('BOGGLE_JDICT_JAR', realpath(__DIR__ . '/../module_l1bis/target/jdict-all.jar') ?: '');
+define('BOGGLE_JDICT_PREFIX', realpath(__DIR__ . '/../module_l1bis') ? realpath(__DIR__ . '/../module_l1bis') . '/definitions' : '');
+
 date_default_timezone_set('Europe/Paris');
 
 $https = ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https' || !empty($_SERVER['HTTPS']);
