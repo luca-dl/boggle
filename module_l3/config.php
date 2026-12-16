@@ -164,9 +164,8 @@ function mdp_valide($m)
 
 function ip_client()
 {
-    $xff = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '';
-    $ip = trim(explode(',', $xff)[0]) ?: ($_SERVER['REMOTE_ADDR'] ?? '');
-    return substr($ip, 0, 45);
+    $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+    return substr((string) $ip, 0, 45);
 }
 
 function exiger_connexion()
@@ -183,4 +182,138 @@ function exiger_connexion()
         exit;
     }
     $_SESSION['derniere_activite'] = time();
+}
+
+$userId = (int) ($_SESSION['user_id'] ?? 0);
+$pseudo = (string) ($_SESSION['pseudo'] ?? '');
+$_SESSION['avatar'] = $_SESSION['avatar'] ?? '';
+$_SESSION['initiales'] = mb_strtoupper(mb_substr($pseudo !== '' ? $pseudo : 'U', 0, 2));
+
+if ($userId > 0 && $_SESSION['avatar'] === '' && isset($pdo)) {
+    try {
+        $stmtAvatar = $pdo->prepare('SELECT avatar FROM utilisateur WHERE id_utilisateur = ?');
+        $stmtAvatar->execute([$userId]);
+        $rowAvatar = $stmtAvatar->fetch();
+        if (!empty($rowAvatar['avatar'])) {
+            $_SESSION['avatar'] = (string) $rowAvatar['avatar'];
+        }
+    } catch (Throwable $e) {
+        $_SESSION['avatar'] = '';
+    }
+}
+
+function afficher_header(bool $afficherBoutonMenu = true): void
+{
+    $pseudo = (string) ($_SESSION['pseudo'] ?? '');
+    $avatarUrl = (string) ($_SESSION['avatar'] ?? '');
+    $initiales = (string) ($_SESSION['initiales'] ?? mb_strtoupper(mb_substr($pseudo !== '' ? $pseudo : 'U', 0, 2)));
+    ?>
+    <header class="barre">
+      <div class="logo petit"><span>B</span><span>O</span><span>G</span><span>G</span><span>L</span><span>E</span></div>
+      <div class="nav-droite">
+        <?php if ($afficherBoutonMenu): ?>
+          <a class="btn btn-petit" href="parties.php">Menu</a>
+        <?php endif; ?>
+        <a class="btn-profil-header" href="profil.php" title="Modifier mon profil">
+          <?php if ($avatarUrl !== ''): ?>
+            <img src="<?= e($avatarUrl) ?>" alt="Avatar de <?= e($pseudo) ?>" class="avatar-header">
+          <?php else: ?>
+            <span class="avatar-header avatar-initiales"><?= e($initiales) ?></span>
+          <?php endif; ?>
+          <span><?= e($pseudo) ?></span>
+        </a>
+        <form method="post" action="deconnect.php" class="inline">
+          <?= csrf_champ() ?>
+          <button type="submit" class="btn-deconnexion" title="Déconnexion" aria-label="Déconnexion">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+          </button>
+        </form>
+      </div>
+    </header>
+    <?php
+}
+
+function envoyer_mail_reset(string $destinataire, string $lien): bool
+{
+    $sujet = 'Réinitialisation de votre mot de passe - Boggle';
+    $corps = "Pour choisir un nouveau mot de passe, ouvrez ce lien (valable 1 heure) :\n" . $lien;
+
+    // Production : API relais obligatoire (clé en variable d'environnement, jamais dans Git)
+    $apiKey = getenv('BOGGLE_MAIL_API_KEY') ?: '';
+    $apiUrl = getenv('BOGGLE_MAIL_API_URL') ?: '';
+
+    if ($apiKey !== '' && $apiUrl !== '') {
+        if (!function_exists('curl_init')) {
+            error_log('Extension cURL absente pour l envoi API mail.');
+            return false;
+        }
+
+        $payload = json_encode([
+            'to'      => $destinataire,
+            'subject' => $sujet,
+            'text'    => $corps,
+        ], JSON_UNESCAPED_UNICODE);
+
+        $ch = curl_init($apiUrl);
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $payload,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 10,
+            CURLOPT_HTTPHEADER     => [
+                'Content-Type: application/json',
+                'Authorization: Bearer ' . $apiKey,
+            ],
+        ]);
+
+        $reponse = curl_exec($ch);
+        $codeHttp = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $erreurCurl = curl_error($ch);
+        curl_close($ch);
+
+        if ($reponse === false || $codeHttp < 200 || $codeHttp >= 300) {
+            error_log("Erreur API mail (HTTP {$codeHttp}) : {$erreurCurl}");
+            return false;
+        }
+        return true;
+    }
+
+    // Développement local : PHPMailer via SMTP
+    $smtpUser = getenv('SMTP_USER') ?: '';
+    $smtpPass = getenv('SMTP_PASS') ?: '';
+    $autoload = __DIR__ . '/vendor/autoload.php';
+
+    if ($smtpUser === '' || $smtpPass === '' || !is_file($autoload)) {
+        error_log('Configuration SMTP ou vendor/autoload.php manquant en local.');
+        return false;
+    }
+
+    require_once $autoload;
+
+    try {
+        $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
+        $mail->isSMTP();
+        $mail->Host       = 'partage.univ-eiffel.fr';
+        $mail->SMTPAuth   = true;
+        $mail->Username   = $smtpUser;
+        $mail->Password   = $smtpPass;
+        $mail->SMTPSecure = \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS;
+        $mail->Port       = 465;
+        $mail->CharSet    = 'UTF-8';
+
+        $mail->setFrom($smtpUser, 'Boggle');
+        $mail->addAddress($destinataire);
+        $mail->Subject = $sujet;
+        $mail->Body    = $corps;
+
+        $mail->send();
+        return true;
+    } catch (\PHPMailer\PHPMailer\Exception $e) {
+        error_log('Erreur PHPMailer : ' . ($mail->ErrorInfo ?? $e->getMessage()));
+        return false;
+    }
 }

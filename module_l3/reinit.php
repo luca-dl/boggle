@@ -2,7 +2,7 @@
 require 'config.php';
 
 $token = $_GET['token'] ?? post('token');
-$token = is_string($token) ? $token : '';
+$token = (is_string($token) && preg_match('/^[a-f0-9]{64}$/i', $token)) ? strtolower($token) : '';
 $erreur = '';
 $user = false;
 
@@ -21,12 +21,27 @@ if ($user && $_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($mdp !== post('mdp2')) {
         $erreur = 'Les mots de passe ne correspondent pas.';
     } else {
-        $pdo->prepare('UPDATE utilisateur SET mot_de_passe = ?, token_reset = NULL, token_expire = NULL WHERE id_utilisateur = ?')
-            ->execute([password_hash($mdp, PASSWORD_DEFAULT), $user['id_utilisateur']]);
-        session_regenerate_id(true);
-        flash('Mot de passe modifié ! Connectez-vous.');
-        header('Location: index.php');
-        exit;
+        $stmtUpd = $pdo->prepare(
+            'UPDATE utilisateur
+             SET mot_de_passe = ?, token_reset = NULL, token_expire = NULL
+             WHERE id_utilisateur = ? AND token_reset = ? AND token_expire > ?'
+        );
+        $stmtUpd->execute([
+            password_hash($mdp, PASSWORD_DEFAULT),
+            $user['id_utilisateur'],
+            hash('sha256', $token),
+            maintenant(),
+        ]);
+
+        if ($stmtUpd->rowCount() === 0) {
+            $user = false;
+            $erreur = 'Lien invalide ou déjà utilisé.';
+        } else {
+            session_regenerate_id(true);
+            flash('Mot de passe modifié ! Connectez-vous.');
+            header('Location: index.php');
+            exit;
+        }
     }
 }
 ?>
@@ -44,7 +59,7 @@ if ($user && $_SERVER['REQUEST_METHOD'] === 'POST') {
   <h2 class="titre">Nouveau mot de passe</h2>
 
   <?php if (!$user): ?>
-    <p class="message erreur">Lien invalide ou expiré.</p>
+    <p class="message erreur"><?= e($erreur !== '' ? $erreur : 'Lien invalide ou expiré.') ?></p>
     <a href="index.php?vue=recuperation" class="lien">Refaire une demande</a>
   <?php else: ?>
     <?php if ($erreur): ?><p class="message erreur"><?= e($erreur) ?></p><?php endif; ?>

@@ -1,108 +1,322 @@
-* { box-sizing: border-box; margin: 0; padding: 0; }
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
 body {
   font-family: "Segoe UI", Arial, sans-serif;
   min-height: 100vh;
   background: linear-gradient(135deg, #1e3c72, #2a5298);
   color: #222;
-  display: flex; align-items: center; justify-content: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 20px;
 }
 
 /* ---------- Identité : dés de Boggle ---------- */
-.logo { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; }
-.logo span, .de {
-  display: flex; align-items: center; justify-content: center;
-  background: #f5e6c8; color: #1e3c72; font-weight: bold;
-  border-radius: 8px; box-shadow: inset 0 -3px 0 #d9c49a;
+.logo {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 10px;
 }
-.logo span { width: 46px; height: 46px; font-size: 24px; }
-.logo.petit { margin: 0; }
-.logo.petit span { width: 30px; height: 30px; font-size: 15px; }
+
+.logo span,
+.de {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5e6c8;
+  color: #1e3c72;
+  font-weight: bold;
+  border-radius: 8px;
+  box-shadow: inset 0 -3px 0 #d9c49a;
+}
+
+.logo span {
+  width: 46px;
+  height: 46px;
+  font-size: 24px;
+}
+
+.logo.petit {
+  margin: 0;
+}
+
+.logo.petit span {
+  width: 30px;
+  height: 30px;
+  font-size: 15px;
+}
 
 /* ---------- Page d'accueil ---------- */
 .slogan {
-  text-align: center; color: #555; font-size: 15px;
+  text-align: center;
+  color: #555;
+  font-size: 15px;
   margin: 5px 0 20px;
 }
 
 /* ---------- Carte / formulaires ---------- */
 .carte {
-  background: #fff; width: 100%; max-width: 400px; padding: 30px;
-  border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.3);
+  background: #fff;
+  width: 100%;
+  max-width: 400px;
+  padding: 30px;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
 }
-.carte.large { max-width: 850px; }
 
-.onglets { display: flex; margin-bottom: 15px; border-bottom: 2px solid #eee; }
+.carte.large {
+  max-width: 850px;
+}
+
+.onglets {
+  display: flex;
+  margin-bottom: 15px;
+  border-bottom: 2px solid #eee;
+}
+
 .onglet {
-  flex: 1; padding: 10px; text-align: center; text-decoration: none; color: #888;
-  border-bottom: 3px solid transparent; margin-bottom: -2px;
+  flex: 1;
+  padding: 10px;
+  text-align: center;
+  text-decoration: none;
+  color: #888;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
 }
-.onglet.actif { color: #1e3c72; border-color: #1e3c72; font-weight: bold; }
 
-.formulaire { display: flex; flex-direction: column; gap: 14px; }
-label { display: flex; flex-direction: column; gap: 5px; font-size: 14px; color: #444; }
-small { color: #888; }
-input { padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 15px; }
-input:focus { outline: none; border-color: #2a5298; }
+.onglet.actif {
+  color: #1e3c72;
+  border-color: #1e3c72;
+  font-weight: bold;
+}
+
+.formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 14px;
+  color: #444;
+}
+
+small {
+  color: #888;
+}
+
+input {
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+input:focus {
+  outline: none;
+  border-color: #2a5298;
+}
 
 .btn {
-  display: inline-block; padding: 12px 18px; border: none; border-radius: 8px;
-  background: #1e3c72; color: #fff; font-size: 16px; cursor: pointer;
-  text-align: center; text-decoration: none; transition: background .2s;
+  display: inline-block;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #1e3c72;
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  transition: background 0.2s;
 }
-.btn:hover { background: #2a5298; }
-.btn-accent { background: #ffb300; color: #1e3c72; font-weight: bold; }
-.btn-accent:hover { background: #ffc533; }
 
-/* Bouton Déconnexion en rouge */
+.btn:hover {
+  background: #2a5298;
+}
+
+.btn-accent {
+  background: #ffb300;
+  color: #1e3c72;
+  font-weight: bold;
+}
+
+.btn-accent:hover {
+  background: #ffc533;
+}
+
 .btn-secondaire {
-  background: #e53935; color: #fff; font-weight: bold; font-size: 14px;
-  border: none; border-radius: 8px;
-  padding: 8px 14px; margin-left: 10px; cursor: pointer;
-  box-shadow: 0 2px 6px rgba(0,0,0,.25);
-  transition: background .2s, transform .1s;
+  background: #e53935;
+  color: #fff;
+  font-weight: bold;
+  font-size: 14px;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 14px;
+  margin-left: 10px;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  transition: background 0.2s, transform 0.1s;
 }
-.btn-secondaire:hover { background: #c62828; }
-.btn-secondaire:active { transform: scale(.96); }
 
-.lien { text-align: center; font-size: 14px; color: #2a5298; }
-.titre { text-align: center; color: #1e3c72; font-size: 18px; margin: 5px 0 10px; }
-.info { font-size: 14px; color: #555; }
+.btn-secondaire:hover {
+  background: #c62828;
+}
 
-.message { padding: 10px; border-radius: 8px; font-size: 14px; text-align: center; margin-bottom: 12px; }
-.message.erreur { background: #fdecea; color: #c0392b; }
-.message.succes { background: #e3f6ea; color: #1e7a46; }
-.message.dev    { background: #fff8e1; color: #7a5a00; }
+.btn-secondaire:active {
+  transform: scale(0.96);
+}
+
+.lien {
+  text-align: center;
+  font-size: 14px;
+  color: #2a5298;
+}
+
+.titre {
+  text-align: center;
+  color: #1e3c72;
+  font-size: 18px;
+  margin: 5px 0 10px;
+}
+
+.info {
+  font-size: 14px;
+  color: #555;
+}
+
+.message {
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.message.erreur {
+  background: #fdecea;
+  color: #c0392b;
+}
+
+.message.succes {
+  background: #e3f6ea;
+  color: #1e7a46;
+}
+
+.message.dev {
+  background: #fff8e1;
+  color: #7a5a00;
+}
 
 /* ---------- Page « Mes parties » ---------- */
-.page-parties { flex-direction: column; justify-content: flex-start; gap: 25px; }
+.page-parties {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 25px;
+}
+
+.page-parties .carte {
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
 .barre {
-  width: 100%; max-width: 850px; color: #fff;
-  display: flex; justify-content: space-between; align-items: center;
+  width: 100%;
+  max-width: 850px;
+  color: #fff;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
-.inline { display: inline; }
+
+.inline {
+  display: inline;
+}
+
 .entete {
-  display: flex; justify-content: space-between; align-items: center;
-  flex-wrap: wrap; gap: 10px; margin-bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
 }
-.entete h1 { color: #1e3c72; font-size: 24px; }
-.tableau { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 15px; }
-th, td { padding: 12px 10px; text-align: center; vertical-align: middle; border-bottom: 1px solid #eee; }
-th { background: #f4f6fb; color: #1e3c72; }
-.badge { padding: 3px 10px; border-radius: 20px; font-size: 13px; }
-.badge.ok      { background: #e3f6ea; color: #1e7a46; }
-.badge.attente { background: #fff4d6; color: #9a6b00; }
-/* ---------- Boutons du tableau ---------- */
-.btn-petit { padding: 6px 12px; font-size: 14px; }
-.btn-jouer { background: #2e7d32; }
-.btn-jouer:hover { background: #388e3c; }
-tr.selection td { background: #fff8e1; }
-.actions-parties {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 16px;
+
+.entete h1 {
+  color: #1e3c72;
+  font-size: 24px;
+}
+
+.tableau {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+th,
+td {
+  padding: 12px 10px;
+  text-align: center;
+  vertical-align: middle;
+  border-bottom: 1px solid #eee;
+}
+
+th {
+  background: #f4f6fb;
+  color: #1e3c72;
+}
+
+.badge {
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 13px;
+}
+
+.badge.ok {
+  background: #e3f6ea;
+  color: #1e7a46;
+}
+
+.badge.attente {
+  background: #fff4d6;
+  color: #9a6b00;
+}
+
+.btn-petit {
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+.btn-jouer {
+  background: #2e7d32;
+}
+
+.btn-jouer:hover {
+  background: #388e3c;
+}
+
+tr.selection td {
+  background: #fff8e1;
+}
+
+.page-parties .actions-parties {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
   margin-bottom: 24px;
 }
 
@@ -114,6 +328,37 @@ tr.selection td { background: #fff8e1; }
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.page-parties .boite-action,
+.page-parties .bloc-partie-unique {
+  background: transparent;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+}
+
+.page-parties .bloc-partie-unique {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  width: 100%;
+  max-width: none;
+}
+
+.page-parties .form-rejoindre-empile,
+.page-parties .form-creer-dessous {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  width: 100%;
+}
+
+.page-parties .form-rejoindre-empile label,
+.page-parties .form-rejoindre-empile input,
+.page-parties .form-rejoindre-empile .btn,
+.page-parties .form-creer-dessous .btn {
+  width: 100%;
 }
 
 select {
@@ -147,7 +392,8 @@ select:focus {
   margin: 6px 0;
 }
 
-.avatar-img, .avatar-placeholder {
+.avatar-img,
+.avatar-placeholder {
   width: 96px;
   height: 96px;
   border-radius: 50%;
@@ -176,12 +422,8 @@ select:focus {
   margin-left: 0;
   width: 100%;
 }
-.de-actif {
-  background: #d4edda;
-  border: 2px solid #28a745;
-  box-shadow: 0 3px 0 #1e7e34;
-}
 
+/* ---------- Jeu & grille ---------- */
 .layout-jeu {
   display: grid;
   grid-template-columns: 1.4fr 1fr;
@@ -197,23 +439,26 @@ select:focus {
 
 .grille-boggle {
   display: grid;
-  gap: 0.65rem;
-  max-width: 340px;
-  margin: 1rem auto 1.25rem;
-  padding: 0.85rem;
+  grid-template-columns: repeat(4, 72px);
+  grid-template-rows: repeat(4, 72px);
+  gap: 10px;
+  width: fit-content;
+  margin: 1.2rem auto;
+  padding: 12px;
   background: #1e3a8a;
   border-radius: 14px;
   box-shadow: 0 8px 20px rgba(30, 58, 138, 0.2);
 }
 
 .de-boggle {
-  aspect-ratio: 1 / 1;
+  width: 72px;
+  height: 72px;
   display: flex;
   align-items: center;
   justify-content: center;
   background: #fdf6e3;
   color: #1e293b;
-  font-size: 1.65rem;
+  font-size: 1.7rem;
   font-weight: 800;
   border-radius: 10px;
   border: 2px solid #e2d4b7;
@@ -222,10 +467,11 @@ select:focus {
   transition: transform 0.15s ease, background-color 0.2s ease;
 }
 
+.de-boggle.de-actif,
 .de-actif {
-  background: #d4edda;
-  border: 2px solid #28a745;
-  box-shadow: 0 4px 0 #1e7e34;
+  background: #bbf7d0;
+  border-color: #22c55e;
+  box-shadow: 0 4px 0 #16a34a;
 }
 
 .form-mot {
@@ -263,6 +509,17 @@ select:focus {
   border-radius: 999px;
   font-size: 0.85rem;
   font-weight: 700;
+}
+
+a.tag-mot {
+  text-decoration: none;
+  cursor: pointer;
+}
+
+a.tag-mot:hover,
+a.tag-mot.actif {
+  background: #1e3a8a;
+  color: #fff;
 }
 
 .liste-joueurs {
@@ -315,29 +572,220 @@ select:focus {
   font-weight: 800;
   padding: 0.35rem 0.75rem;
 }
-.grille-boggle {
-  display: grid !important;
-  grid-template-columns: repeat(4, 72px) !important;
-  grid-template-rows: repeat(4, 72px) !important;
-  gap: 10px !important;
-  width: fit-content !important;
-  margin: 1.2rem auto !important;
-  padding: 12px !important;
-  background: #1e3a8a !important;
-  border-radius: 14px !important;
+
+/* ---------- Carte définition centrée ---------- */
+#definition.carte-def-centree {
+  max-width: 720px;
+  margin: 2rem auto 0.5rem;
+  padding: 1.4rem 1.6rem;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-top: 4px solid #1e3a8a;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+  text-align: center;
 }
 
-.de-boggle {
-  width: 72px !important;
-  height: 72px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  background: #fdf6e3 !important;
-  color: #1e293b !important;
-  font-size: 1.7rem !important;
-  font-weight: 800 !important;
-  border-radius: 10px !important;
-  border: 2px solid #e2d4b7 !important;
-  box-shadow: 0 4px 0 #cbb894 !important;
+#definition .def-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding-bottom: 0.9rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+#definition .def-header h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  color: #0f172a;
+}
+
+#definition .btn-fermer-def {
+  display: inline-block;
+  padding: 0.45rem 1rem;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 8px;
+}
+
+#definition .btn-fermer-def:hover {
+  background: #b91c1c;
+}
+
+#definition .def-bloc + .def-bloc {
+  margin-top: 1.1rem;
+  padding-top: 1.1rem;
+  border-top: 1px dashed #cbd5e1;
+}
+
+#definition .def-mot-titre {
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: #1e3a8a;
+  margin-bottom: 0.3rem;
+}
+
+#definition .def-badge-cat {
+  display: inline-block;
+  margin: 0.35rem 0 0.5rem;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #1e40af;
+  background: #dbeafe;
+  border-radius: 999px;
+}
+
+#definition .def-liste {
+  display: inline-block;
+  text-align: left;
+  margin: 0.3rem 0 0.5rem;
+  padding-left: 1.3rem;
+  color: #1e293b;
+  line-height: 1.55;
+}
+
+/* ---------- Header : profil + déconnexion ---------- */
+.barre .btn-deconnexion,
+.nav-droite form .btn-deconnexion,
+button.btn-deconnexion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  background: #dc2626;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.barre .btn-deconnexion:hover,
+.nav-droite form .btn-deconnexion:hover,
+button.btn-deconnexion:hover {
+  background: #b91c1c;
+}
+
+.barre .btn-profil-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.3rem 0.75rem 0.3rem 0.35rem;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.92rem;
+  text-decoration: none;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.barre .btn-profil-header:hover {
+  background: rgba(255, 255, 255, 0.24);
+  transform: translateY(-1px);
+}
+
+.barre .avatar-header {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.barre .avatar-initiales {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.page-parties .boite-action,
+.page-parties .bloc-partie-unique {
+  background: transparent;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+}
+.carte .carte {
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  border-radius: 0;
+  max-width: none;
+}
+.page-parties .carte {
+  background: #fff;
+  padding: 30px;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.page-parties .actions-parties,
+.page-parties .bloc-partie-unique,
+.page-parties .boite-action,
+.page-parties .tableau,
+.page-parties table {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.page-parties .titre-menu-carte {
+  text-align: center;
+  color: #1e3c72;
+  font-size: 24px;
+  margin-bottom: 18px;
+}
+/* Espacement et gris léger entre les blocs (.boite-action) */
+.page-parties .boite-action {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.page-parties .boite-action:last-child {
+  margin-bottom: 0;
+}
+
+/* Gris léger et écart entre chaque joueur */
+.page-parties .liste-joueurs li {
+  background: #e2e8f0;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  border-bottom: none;
+}
+
+.page-parties .liste-joueurs li:last-child {
+  margin-bottom: 0;
+}
+
+/* Gris léger et écart entre chaque message du chat */
+.page-parties .chat-ligne {
+  background: #e2e8f0;
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+}
+
+.page-parties .chat-ligne:last-child {
+  margin-bottom: 0;
 }

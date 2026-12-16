@@ -341,6 +341,7 @@ if (isset($_GET['ajax']) && $_GET['ajax'] === 'etat') {
     echo json_encode([
         'statut' => $donnees['statut'] ?? 'en_attente',
         'restant' => $restant,
+        'fin_ts' => (int) ($donnees['fin_ts'] ?? 0),
         'joueurs' => $stmtJoueurs->fetchAll(),
         'chat' => array_slice($donnees['chat'] ?? [], -40),
     ], JSON_UNESCAPED_UNICODE);
@@ -373,15 +374,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } elseif (($donnees['statut'] ?? 'en_attente') !== 'en_attente') {
                 $erreur = 'La partie a déjà démarré.';
             } else {
-                $taille = (int) ($donnees['taille'] ?? 4);
-                if ($taille < 3 || $taille > 4) {
-                    $taille = 4;
-                }
+                $taille = 4;
                 $duree = (int) ($donnees['duree'] ?? 180);
                 if ($duree < 30 || $duree > 600) {
                     $duree = 180;
                 }
 
+                $donnees['taille'] = 4;
                 $donnees['statut'] = 'en_cours';
                 $donnees['grille'] = grilleViaC($taille) ?? genererGrilleSecours($taille);
                 $donnees['debut_ts'] = time();
@@ -519,89 +518,21 @@ $definitionsMot = ($motDef !== '' && preg_match('/^[A-Z]{2,30}$/', $motDef))
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Boggle – Partie <?= e($partie['code_partie']) ?></title>
-  <link rel="stylesheet" href="style.css?v=3">
-  <style>
-    .grille-boggle {
-      display: grid !important;
-      gap: 10px !important;
-      width: fit-content !important;
-      margin: 1.2rem auto !important;
-      padding: 12px !important;
-      background: #1e3a8a !important;
-      border-radius: 14px !important;
-    }
-    .de-boggle {
-      width: 72px !important;
-      height: 72px !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      background: #fdf6e3 !important;
-      color: #1e293b !important;
-      font-size: 1.7rem !important;
-      font-weight: 800 !important;
-      border-radius: 10px !important;
-      border: 2px solid #e2d4b7 !important;
-      box-shadow: 0 4px 0 #cbb894 !important;
-    }
-    .de-boggle.de-actif {
-      background: #bbf7d0 !important;
-      border-color: #22c55e !important;
-      box-shadow: 0 4px 0 #16a34a !important;
-    }
-    a.tag-mot {
-      text-decoration: none;
-      cursor: pointer;
-    }
-    a.tag-mot:hover, a.tag-mot.actif {
-      background: #1e3a8a;
-      color: #fff;
-    }
-    .carte-definition {
-      margin-top: 1rem;
-      padding: 1rem 1.2rem;
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-left: 4px solid #1e3a8a;
-      border-radius: 10px;
-    }
-    .carte-definition h3 {
-      margin-top: 0;
-    }
-    .entree-dico {
-      margin-top: 0.75rem;
-      padding-top: 0.75rem;
-      border-top: 1px solid #e2e8f0;
-    }
-    .entree-dico ul {
-      margin: 0.3rem 0 0.6rem 1.2rem;
-    }
-  </style>
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body class="page-parties">
 
-<header class="barre">
-  <div class="logo petit"><span>B</span><span>O</span><span>G</span><span>G</span><span>L</span><span>E</span></div>
-  <div class="nav-droite">
-    <a class="btn btn-petit" href="parties.php">Mes parties</a>
-    <a class="btn btn-petit" href="profil.php">Mon profil</a>
-    <strong><?= e($pseudo) ?></strong>
-    <form method="post" action="deconnect.php" class="inline">
-      <?= csrf_champ() ?>
-      <button class="btn-secondaire">Déconnexion</button>
-    </form>
-  </div>
-</header>
+<?php afficher_header(); ?>
 
-<main class="carte large">
+<main id="jeu-app" class="carte large" data-id-partie="<?= (int) $idPartie ?>" data-statut="<?= e($statut) ?>" data-hote-id="<?= (int) $hoteId ?>">
   <div class="entete">
     <div>
       <h1>Partie <strong><?= e($partie['code_partie']) ?></strong></h1>
-      <span class="info">Grille <?= (int) ($donnees['taille'] ?? 4) ?>×<?= (int) ($donnees['taille'] ?? 4) ?> · Durée <?= (int) ($donnees['duree'] ?? 180) ?> s</span>
+      <span class="info">4×4 · Durée <?= (int) ($donnees['duree'] ?? 180) ?> s</span>
     </div>
     <div class="nav-droite">
       <?php if ($statut === 'en_cours'): ?>
-        <span class="badge chrono" id="chrono" data-restant="<?= (int) $tempsRestant ?>">
+        <span class="badge chrono" id="chrono" data-restant="<?= (int) $tempsRestant ?>" data-fin-ts="<?= (int) ($donnees['fin_ts'] ?? 0) ?>">
           <?= gmdate('i:s', $tempsRestant) ?>
         </span>
       <?php elseif ($statut === 'terminee'): ?>
@@ -633,7 +564,7 @@ $definitionsMot = ($motDef !== '' && preg_match('/^[A-Z]{2,30}$/', $motDef))
         </div>
 
       <?php elseif ($statut === 'en_cours'): ?>
-        <div class="grille-boggle" style="grid-template-columns: repeat(<?= max(1, count($grille)) ?>, 72px) !important;">
+        <div class="grille-boggle">
           <?php $idxCase = 0; ?>
           <?php foreach ($grille as $ligne): ?>
             <?php foreach ($ligne as $de): ?>
@@ -697,7 +628,7 @@ $definitionsMot = ($motDef !== '' && preg_match('/^[A-Z]{2,30}$/', $motDef))
             <h3 class="titre">Mes mots trouvés (<?= count($mesMots) ?>) — cliquez pour voir la définition</h3>
             <div class="liste-mots">
               <?php foreach ($mesMots as $m): ?>
-                <a class="tag-mot <?= $motDef === $m ? 'actif' : '' ?>" href="jeu.php?id=<?= (int) $idPartie ?>&def=<?= urlencode($m) ?>"><?= e($m) ?></a>
+                <a class="tag-mot <?= $motDef === $m ? 'actif' : '' ?>" href="jeu.php?id=<?= (int) $idPartie ?>&def=<?= urlencode($m) ?>#definition"><?= e($m) ?></a>
               <?php endforeach; ?>
             </div>
           </div>
@@ -708,32 +639,9 @@ $definitionsMot = ($motDef !== '' && preg_match('/^[A-Z]{2,30}$/', $motDef))
             <h3 class="titre">Solutions possibles de la grille (<?= count($solutions) ?>) — cliquez sur un mot pour sa définition</h3>
             <div class="liste-mots">
               <?php foreach (array_slice($solutions, 0, 80) as $sol): ?>
-                <a class="tag-mot <?= $motDef === $sol ? 'actif' : '' ?>" href="jeu.php?id=<?= (int) $idPartie ?>&def=<?= urlencode($sol) ?>"><?= e($sol) ?></a>
+                <a class="tag-mot <?= $motDef === $sol ? 'actif' : '' ?>" href="jeu.php?id=<?= (int) $idPartie ?>&def=<?= urlencode($sol) ?>#definition"><?= e($sol) ?></a>
               <?php endforeach; ?>
             </div>
-          </div>
-        <?php endif; ?>
-
-        <?php if ($motDef !== ''): ?>
-          <div class="carte-definition">
-            <h3>Définition de « <?= e($motDef) ?> »</h3>
-            <?php if (empty($definitionsMot)): ?>
-              <p class="info">Aucune définition trouvée dans le dictionnaire Wiktionary.</p>
-            <?php else: ?>
-              <?php foreach ($definitionsMot as $entree): ?>
-                <div class="entree-dico">
-                  <strong><?= e($entree['title']) ?></strong>
-                  <?php foreach ($entree['definitions'] as $categorie => $listeDefs): ?>
-                    <p><em><?= e($categorie) ?> :</em></p>
-                    <ul>
-                      <?php foreach (array_slice($listeDefs, 0, 3) as $def): ?>
-                        <li><?= e(nettoyerWikiTexte($def)) ?></li>
-                      <?php endforeach; ?>
-                    </ul>
-                  <?php endforeach; ?>
-                </div>
-              <?php endforeach; ?>
-            <?php endif; ?>
           </div>
         <?php endif; ?>
       <?php endif; ?>
@@ -777,127 +685,35 @@ $definitionsMot = ($motDef !== '' && preg_match('/^[A-Z]{2,30}$/', $motDef))
       </div>
     </aside>
   </div>
+
+  <?php if ($motDef !== ''): ?>
+    <div id="definition" class="carte-def-centree">
+      <div class="def-header">
+        <h3>📖 Définition de « <?= e($motDef) ?> »</h3>
+        <a class="btn-fermer-def" href="jeu.php?id=<?= (int) $idPartie ?>">✕ Fermer</a>
+      </div>
+      <?php if (empty($definitionsMot)): ?>
+        <p class="info">Aucune définition trouvée dans le dictionnaire Wiktionary.</p>
+      <?php else: ?>
+        <?php foreach ($definitionsMot as $entree): ?>
+          <div class="def-bloc">
+            <div class="def-mot-titre"><?= e($entree['title']) ?></div>
+            <?php foreach ($entree['definitions'] as $categorie => $listeDefs): ?>
+              <div><span class="def-badge-cat"><?= e($categorie) ?></span></div>
+              <ol class="def-liste">
+                <?php foreach (array_slice($listeDefs, 0, 3) as $def): ?>
+                  <li><?= e(nettoyerWikiTexte($def)) ?></li>
+                <?php endforeach; ?>
+              </ol>
+            <?php endforeach; ?>
+          </div>
+        <?php endforeach; ?>
+      <?php endif; ?>
+    </div>
+  <?php endif; ?>
 </main>
 
-<script>
-(() => {
-  const idPartie = <?= (int) $idPartie ?>;
-  const statutInitial = <?= json_encode($statut) ?>;
-  const hoteId = <?= (int) $hoteId ?>;
-  const chronoEl = document.getElementById('chrono');
-  const chatBox = document.getElementById('chat-messages');
-  const chatForm = document.getElementById('chat-form');
-  const chatInput = document.getElementById('chat-input');
-  const joueursEl = document.getElementById('liste-joueurs');
-
-  if (chatBox) {
-    chatBox.scrollTop = chatBox.scrollHeight;
-  }
-
-  let restant = chronoEl ? parseInt(chronoEl.dataset.restant || '0', 10) : 0;
-  if (chronoEl && restant > 0) {
-    setInterval(() => {
-      if (restant > 0) {
-        restant--;
-        const m = String(Math.floor(restant / 60)).padStart(2, '0');
-        const s = String(restant % 60).padStart(2, '0');
-        chronoEl.textContent = `${m}:${s}`;
-        if (restant === 0) {
-          window.location.reload();
-        }
-      }
-    }, 1000);
-  }
-
-  function renderChat(messages) {
-    if (!chatBox) return;
-    const enBas = chatBox.scrollHeight - chatBox.scrollTop <= chatBox.clientHeight + 30;
-    chatBox.innerHTML = '';
-    if (!messages.length) {
-      const p = document.createElement('p');
-      p.className = 'info';
-      p.textContent = 'Aucun message pour l’instant.';
-      chatBox.appendChild(p);
-      return;
-    }
-    messages.forEach(msg => {
-      const div = document.createElement('div');
-      div.className = 'chat-ligne';
-
-      const small = document.createElement('small');
-      small.className = 'chat-heure';
-      small.textContent = msg.heure || '';
-
-      const strong = document.createElement('strong');
-      strong.textContent = ` ${msg.auteur || ''} : `;
-
-      const span = document.createElement('span');
-      span.textContent = msg.texte || '';
-
-      div.appendChild(small);
-      div.appendChild(strong);
-      div.appendChild(span);
-      chatBox.appendChild(div);
-    });
-    if (enBas) {
-      chatBox.scrollTop = chatBox.scrollHeight;
-    }
-  }
-
-  function renderJoueurs(joueurs) {
-    if (!joueursEl) return;
-    joueursEl.innerHTML = '';
-    joueurs.forEach(j => {
-      const li = document.createElement('li');
-      const span = document.createElement('span');
-      span.textContent = j.pseudo + (Number(j.id_utilisateur) === hoteId ? ' (Hôte)' : '');
-      const strong = document.createElement('strong');
-      strong.textContent = `${j.score} pts`;
-      li.appendChild(span);
-      li.appendChild(strong);
-      joueursEl.appendChild(li);
-    });
-  }
-
-  if (chatForm) {
-    chatForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const texte = chatInput.value.trim();
-      if (!texte) return;
-      const fd = new FormData(chatForm);
-      fd.append('ajax', '1');
-      chatInput.value = '';
-      try {
-        const res = await fetch(`jeu.php?id=${idPartie}`, { method: 'POST', body: fd });
-        const data = await res.json();
-        if (data.ok && Array.isArray(data.chat)) {
-          renderChat(data.chat);
-        }
-      } catch (_) {}
-    });
-  }
-
-  setInterval(async () => {
-    try {
-      const res = await fetch(`jeu.php?id=${idPartie}&ajax=etat`);
-      const data = await res.json();
-      if (data.statut && data.statut !== statutInitial) {
-        window.location.reload();
-        return;
-      }
-      if (typeof data.restant === 'number') {
-        restant = data.restant;
-      }
-      if (Array.isArray(data.joueurs)) {
-        renderJoueurs(data.joueurs);
-      }
-      if (Array.isArray(data.chat)) {
-        renderChat(data.chat);
-      }
-    } catch (_) {}
-  }, 3000);
-})();
-</script>
+<script src="jeu.js?v=1"></script>
 
 </body>
 </html>

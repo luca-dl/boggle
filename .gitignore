@@ -29,3 +29,40 @@ chartable.txt
 module_l1bis/target/
 *.jar
 *.class
+
+# Secrets et variables d'environnement locales (jamais versionnés)
+.env
+.env.*
+!.env.example
+config.local.php
+
+# Dépendances locales (Composer / PHPMailer)
+/vendor/
+/module_l3/vendor/
+/module_l3/phpmailer/
+composer.lock
+
+# Bases de données locales, journaux et fichiers temporaires
+data/*.sqlite
+data/*.sqlite-journal
+data/*.sqlite-wal
+data/*.sqlite-shm
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+
+# Artefacts de compilation C / Java (si présents dans le dépôt)
+module_l1/bin/*.o
+module_l1/bin/*.out
+module_l1/bin/*.exe
+module_l1bis/target/
+*.class
+
+# Fichiers système et éditeurs (VS Code, OS)
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

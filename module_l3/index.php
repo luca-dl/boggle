@@ -81,8 +81,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare('UPDATE utilisateur SET token_reset = ?, token_expire = ? WHERE id_utilisateur = ?')
                 ->execute([hash('sha256', $token), maintenant(3600), $user['id_utilisateur']]);
             $lien = BASE_URL . '/reinit.php?token=' . $token;
-            @mail($email, 'Boggle - Réinitialisation du mot de passe', "Lien valable 1 heure :\n$lien");
-            if (MODE_DEV) {
+
+            $envoye = function_exists('envoyer_mail_reset') ? envoyer_mail_reset($email, $lien) : false;
+            if (!$envoye) {
+                error_log('Echec envoi courriel de reinitialisation pour ' . $email);
+            }
+
+            if (defined('MODE_DEV') && MODE_DEV) {
                 $lienDev = $lien;
             }
         }
