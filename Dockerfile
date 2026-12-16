@@ -25,20 +25,26 @@ RUN mkdir -p /build/module_l1/bin && \
 WORKDIR /build/module_l1bis
 COPY module_l1bis/ ./
 
-RUN mkdir -p /build/module_l1bis/target && \
+RUN mkdir -p /build/module_l1bis/target /tmp/jdict-classes && \
     if [ -f pom.xml ]; then \
-      mvn -q -DskipTests package && \
+      mvn -DskipTests package || { \
+        echo "Maven package a echoue, tentative de compilation javac directe..."; \
+        find src/main/java -name "*.java" > /tmp/sources.txt && \
+        javac -encoding UTF-8 -d /tmp/jdict-classes @/tmp/sources.txt && \
+        jar --create --file=target/jdict-all.jar --main-class=fr.univ_eiffel.jdict.DictionarySearcher -C /tmp/jdict-classes .; \
+      }; \
       if [ ! -f target/jdict-all.jar ]; then \
         BUILT_JAR=$(find target -maxdepth 1 -name "*.jar" ! -name "original-*" | head -n 1); \
         [ -n "$BUILT_JAR" ] && cp "$BUILT_JAR" target/jdict-all.jar; \
       fi; \
     else \
-      mkdir -p /tmp/jdict-classes && \
       find src/main/java -name "*.java" > /tmp/sources.txt && \
       javac -encoding UTF-8 -d /tmp/jdict-classes @/tmp/sources.txt && \
-      jar --create --file=target/jdict-all.jar --main-class=fr.univ_eiffel.jdict.DictionarySearcher -C /tmp/jdict-classes . ; \
-    fi
+      jar --create --file=target/jdict-all.jar --main-class=fr.univ_eiffel.jdict.DictionarySearcher -C /tmp/jdict-classes .; \
+    fi && \
+    ls -lh /build/module_l1bis/target/jdict-all.jar
 
+    
 FROM php:8.3-apache
 
 RUN apt-get update \
