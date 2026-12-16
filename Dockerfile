@@ -28,14 +28,21 @@ COPY module_l1bis/ ./
 RUN mkdir -p /build/module_l1bis/target /tmp/jdict-classes && \
     find src/main/java -name "*.java" > /tmp/sources.txt && \
     if [ -f pom.xml ]; then \
-      mvn -B -DskipTests package || true; \
+      echo "=== Tentative Maven ===" && \
+      mvn -B -DskipTests package || echo "=== Echec Maven (voir ci-dessus) ==="; \
     fi && \
     if [ ! -f target/jdict-all.jar ]; then \
       BUILT_JAR=$(find target -maxdepth 2 -name "*.jar" ! -name "original-*" 2>/dev/null | head -n 1 || true); \
       if [ -n "$BUILT_JAR" ]; then \
         cp "$BUILT_JAR" target/jdict-all.jar; \
       else \
-        javac -encoding UTF-8 -d /tmp/jdict-classes @/tmp/sources.txt && \
+        CP=$(find /root/.m2 /usr/share/java -name "*.jar" 2>/dev/null | tr '\n' ':' || true); \
+        echo "=== Compilation javac (classpath: ${CP:-vide}) ===" && \
+        if [ -n "$CP" ]; then \
+          javac -encoding UTF-8 -cp "$CP" -d /tmp/jdict-classes @/tmp/sources.txt; \
+        else \
+          javac -encoding UTF-8 -d /tmp/jdict-classes @/tmp/sources.txt; \
+        fi && \
         jar --create --file=target/jdict-all.jar -C /tmp/jdict-classes .; \
       fi; \
     fi && \
@@ -49,7 +56,9 @@ RUN apt-get update \
  && a2enmod rewrite headers \
  && rm -rf /var/lib/apt/lists/*
 
-RUN echo "expose_php = Off" > /usr/local/etc/php/conf.d/securite.ini \
+RUN echo "ServerName localhost" > /etc/apache2/conf-available/servername.conf \
+ && a2enconf servername \
+ && echo "expose_php = Off" > /usr/local/etc/php/conf.d/securite.ini \
  && printf "ServerTokens Prod\nServerSignature Off\n<Directory /var/www/html>\n  Options -Indexes\n  AllowOverride All\n</Directory>\n" \
     > /etc/apache2/conf-enabled/zz-securite.conf
 
