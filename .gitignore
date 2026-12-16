@@ -1,21 +1,16 @@
+# Artefacts de compilation C
 *.o
+*.out
 *.exe
-*.lex
 module_l1/bin/
 module_l1/obj/
-essai*
-data/
-.env
-*.env
-!*.env.example
 
-*dump_data*.sql
-*.dump
-*.backup
+# Builds Java / Maven
+module_l1bis/target/
+*.jar
+*.class
 
-module_l3/public/uploads/*
-!module_l3/public/uploads/.htaccess
-
+# Dictionnaires, archives et données volumineuses / générées
 *.bz2
 *.xml
 *.dict
@@ -24,25 +19,25 @@ module_l3/public/uploads/*
 words.txt
 frequences.txt
 chartable.txt
+essai*
+data/
+*dump_data*.sql
+*.dump
+*.backup
 
-# Builds Java / Maven
-module_l1bis/target/
-*.jar
-*.class
-
-# Secrets et variables d'environnement locales (jamais versionnés)
-.env
-.env.*
-!.env.example
-config.local.php
-
-# Dépendances locales (Composer / PHPMailer)
+# Uploads et dépendances locales
+module_l3/public/uploads/*
+!module_l3/public/uploads/.htaccess
 /vendor/
 /module_l3/vendor/
 /module_l3/phpmailer/
 composer.lock
 
-# Bases de données locales, journaux et fichiers temporaires
+# Secrets, bases locales et fichiers temporaires
+.env
+.env.*
+!.env.example
+config.local.php
 data/*.sqlite
 data/*.sqlite-journal
 data/*.sqlite-wal
@@ -53,14 +48,7 @@ data/*.sqlite-shm
 *.swp
 *~
 
-# Artefacts de compilation C / Java (si présents dans le dépôt)
-module_l1/bin/*.o
-module_l1/bin/*.out
-module_l1/bin/*.exe
-module_l1bis/target/
-*.class
-
-# Fichiers système et éditeurs (VS Code, OS)
+# Éditeurs et OS
 .DS_Store
 Thumbs.db
 .idea/

@@ -1,25 +1,48 @@
 FROM debian:bookworm-slim AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc make libc6-dev \
+    gcc make libc6-dev ca-certificates openjdk-17-jdk-headless maven \
  && rm -rf /var/lib/apt/lists/*
 
+# 1. Compilation du module C (module_l1 -> bin/)
 WORKDIR /build/module_l1
 COPY module_l1/ ./
 
-RUN if [ -f Makefile ]; then make; else \
-      gcc -O2 -Wall utils.c dictionnary.c dictionnary_build.c -o dictionnary_build && \
-      gcc -O2 -Wall utils.c dictionnary.c dictionnary_lookup.c -o dictionnary_lookup && \
-      gcc -O2 -Wall utils.c grid.c grid_build.c -o grid_build && \
-      gcc -O2 -Wall utils.c grid.c grid_path.c -o grid_path && \
-      gcc -O2 -Wall utils.c boggle.c score.c -o score && \
-      gcc -O2 -Wall utils.c grid.c dictionnary.c solver.c solve.c -o solve; \
+RUN mkdir -p /build/module_l1/bin && \
+    if [ -f Makefile ]; then \
+      make && \
+      find . -maxdepth 2 -type f -executable \( -name "grid_build" -o -name "grid_path" -o -name "dictionnary_lookup" -o -name "score" -o -name "solve" -o -name "dictionnary_build" \) -exec cp {} /build/module_l1/bin/ \;; \
+    else \
+      gcc -O2 -Wall utils.c dictionnary.c dictionnary_build.c -o /build/module_l1/bin/dictionnary_build && \
+      gcc -O2 -Wall utils.c dictionnary.c dictionnary_lookup.c -o /build/module_l1/bin/dictionnary_lookup && \
+      gcc -O2 -Wall utils.c grid.c grid_build.c -o /build/module_l1/bin/grid_build && \
+      gcc -O2 -Wall utils.c grid.c grid_path.c -o /build/module_l1/bin/grid_path && \
+      gcc -O2 -Wall utils.c boggle.c score.c -o /build/module_l1/bin/score && \
+      gcc -O2 -Wall utils.c grid.c dictionnary.c solver.c solve.c -o /build/module_l1/bin/solve; \
+    fi
+
+# 2. Compilation du module Java (module_l1bis -> target/jdict-all.jar)
+WORKDIR /build/module_l1bis
+COPY module_l1bis/ ./
+
+RUN mkdir -p /build/module_l1bis/target && \
+    if [ -f pom.xml ]; then \
+      mvn -q -DskipTests package && \
+      if [ ! -f target/jdict-all.jar ]; then \
+        BUILT_JAR=$(find target -maxdepth 1 -name "*.jar" ! -name "original-*" | head -n 1); \
+        [ -n "$BUILT_JAR" ] && cp "$BUILT_JAR" target/jdict-all.jar; \
+      fi; \
+    else \
+      mkdir -p /tmp/jdict-classes && \
+      find src/main/java -name "*.java" > /tmp/sources.txt && \
+      javac -encoding UTF-8 -d /tmp/jdict-classes @/tmp/sources.txt && \
+      jar --create --file=target/jdict-all.jar --main-class=fr.univ_eiffel.jdict.DictionarySearcher -C /tmp/jdict-classes . ; \
     fi
 
 FROM php:8.3-apache
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends libpq-dev \
+ && apt-get install -y --no-install-recommends libpq-dev default-jre-headless \
  && docker-php-ext-install pdo_pgsql \
  && a2enmod rewrite headers \
  && rm -rf /var/lib/apt/lists/*
@@ -36,7 +59,12 @@ RUN mkdir -p /var/www/data /var/www/html/uploads \
  && chown -R www-data:www-data /var/www/data /var/www/html/uploads
 
 WORKDIR /var/www
-COPY --from=builder /build/module_l1/ /var/www/module_l1/
+COPY --from=builder /build/module_l1/bin/ /var/www/module_l1/bin/
+COPY --from=builder /build/module_l1bis/target/jdict-all.jar /var/www/module_l1bis/target/jdict-all.jar
+COPY module_l1bis/ /var/www/module_l1bis/
 COPY module_l3/ /var/www/html/
+
+RUN chmod -R a+rX /var/www/module_l1 /var/www/module_l1bis /var/www/html \
+ && chmod +x /var/www/module_l1/bin/* 2>/dev/null || true
 
 EXPOSE 10000
