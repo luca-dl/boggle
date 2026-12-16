@@ -7,7 +7,7 @@ $erreur = '';
 $user = false;
 
 if ($token !== '') {
-    $stmt = $pdo->prepare('SELECT id FROM utilisateurs WHERE token_reset = ? AND token_expire > ?');
+    $stmt = $pdo->prepare('SELECT id_utilisateur FROM utilisateur WHERE token_reset = ? AND token_expire > ?');
     $stmt->execute([hash('sha256', $token), maintenant()]);
     $user = $stmt->fetch();
 }
@@ -21,10 +21,10 @@ if ($user && $_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($mdp !== post('mdp2')) {
         $erreur = 'Les mots de passe ne correspondent pas.';
     } else {
-        // Token supprimé → lien utilisable une seule fois
-        $pdo->prepare('UPDATE utilisateurs SET mot_de_passe = ?, token_reset = NULL, token_expire = NULL WHERE id = ?')
-            ->execute([password_hash($mdp, PASSWORD_DEFAULT), $user['id']]);
-        flash('✅ Mot de passe modifié ! Connectez-vous.');
+        $pdo->prepare('UPDATE utilisateur SET mot_de_passe = ?, token_reset = NULL, token_expire = NULL WHERE id_utilisateur = ?')
+            ->execute([password_hash($mdp, PASSWORD_DEFAULT), $user['id_utilisateur']]);
+        session_regenerate_id(true);
+        flash('Mot de passe modifié ! Connectez-vous.');
         header('Location: index.php');
         exit;
     }

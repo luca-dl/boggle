@@ -1,4 +1,3 @@
-# Fichiers générés par la compilation
 *.o
 *.exe
 *.lex
@@ -6,3 +5,13 @@ module_l1/bin/
 module_l1/obj/
 essai*
 data/
+.env
+*.env
+!*.env.example
+
+*dump_data*.sql
+*.dump
+*.backup
+
+module_l3/public/uploads/*
+!module_l3/public/uploads/.htaccess

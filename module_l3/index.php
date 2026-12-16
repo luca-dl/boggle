@@ -1,22 +1,24 @@
 <?php
 require 'config.php';
 
-if (!empty($_SESSION['user_id'])) { header('Location: parties.php'); exit; }
+if (!empty($_SESSION['user_id'])) {
+    header('Location: parties.php');
+    exit;
+}
 
 $vues = ['connexion', 'inscription', 'recuperation'];
 $vue = $_SERVER['REQUEST_METHOD'] === 'POST' ? post('action') : ($_GET['vue'] ?? 'connexion');
-if (!in_array($vue, $vues, true)) $vue = 'connexion';
+if (!in_array($vue, $vues, true)) {
+    $vue = 'connexion';
+}
 
 $erreur = '';
 $succes = flash();
 $lienDev = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
     if (!csrf_ok()) {
         $erreur = 'Formulaire expiré, merci de réessayer.';
-
-    // ---------- CONNEXION ----------
     } elseif ($vue === 'connexion') {
         $ip = ip_client();
         $stmt = $pdo->prepare('SELECT COUNT(*) FROM tentatives WHERE ip = ? AND quand > ?');
@@ -26,14 +28,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $erreur = 'Trop de tentatives échouées. Réessayez dans 15 minutes.';
         } else {
             $identifiant = trim(post('identifiant'));
-            $stmt = $pdo->prepare('SELECT * FROM utilisateurs WHERE LOWER(pseudo) = LOWER(?) OR email = ?');
-            $stmt->execute([$identifiant, strtolower($identifiant)]);
+            $stmt = $pdo->prepare('SELECT id_utilisateur, pseudo, mot_de_passe FROM utilisateur WHERE LOWER(pseudo) = LOWER(?) OR LOWER(email) = LOWER(?)');
+            $stmt->execute([$identifiant, $identifiant]);
             $user = $stmt->fetch();
 
             if ($user && password_verify(post('mdp'), $user['mot_de_passe'])) {
                 $pdo->prepare('DELETE FROM tentatives WHERE ip = ?')->execute([$ip]);
-                session_regenerate_id(true);   // anti fixation de session
-                $_SESSION['user_id'] = $user['id'];
+                session_regenerate_id(true);
+                $_SESSION['user_id'] = $user['id_utilisateur'];
                 $_SESSION['pseudo'] = $user['pseudo'];
                 $_SESSION['derniere_activite'] = time();
                 header('Location: parties.php');
@@ -42,8 +44,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare('INSERT INTO tentatives (ip, quand) VALUES (?, ?)')->execute([$ip, maintenant()]);
             $erreur = 'Identifiant ou mot de passe incorrect.';
         }
-
-    // ---------- INSCRIPTION ----------
     } elseif ($vue === 'inscription') {
         $pseudo = trim(post('pseudo'));
         $email = strtolower(trim(post('email')));
@@ -58,35 +58,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($mdp !== post('mdp2')) {
             $erreur = 'Les mots de passe ne correspondent pas.';
         } else {
-            $stmt = $pdo->prepare('SELECT 1 FROM utilisateurs WHERE LOWER(pseudo) = LOWER(?) OR email = ?');
+            $stmt = $pdo->prepare('SELECT 1 FROM utilisateur WHERE LOWER(pseudo) = LOWER(?) OR LOWER(email) = LOWER(?)');
             $stmt->execute([$pseudo, $email]);
             if ($stmt->fetch()) {
                 $erreur = 'Ce pseudo ou cet e-mail est déjà utilisé.';
             } else {
-                $pdo->prepare('INSERT INTO utilisateurs (pseudo, email, mot_de_passe, cree_le) VALUES (?, ?, ?, ?)')
+                $pdo->prepare('INSERT INTO utilisateur (pseudo, email, mot_de_passe, date_inscription) VALUES (?, ?, ?, ?)')
                     ->execute([$pseudo, $email, password_hash($mdp, PASSWORD_DEFAULT), maintenant()]);
-                flash('✅ Compte créé ! Vous pouvez vous connecter.');
+                flash('Compte créé ! Vous pouvez vous connecter.');
                 header('Location: index.php');
                 exit;
             }
         }
-
-    // ---------- MOT DE PASSE OUBLIÉ ----------
     } elseif ($vue === 'recuperation') {
         $email = strtolower(trim(post('email')));
-        $stmt = $pdo->prepare('SELECT id FROM utilisateurs WHERE email = ?');
+        $stmt = $pdo->prepare('SELECT id_utilisateur FROM utilisateur WHERE LOWER(email) = LOWER(?)');
         $stmt->execute([$email]);
         $user = $stmt->fetch();
 
         if ($user) {
-            $token = bin2hex(random_bytes(32));   // 256 bits aléatoires
-            $pdo->prepare('UPDATE utilisateurs SET token_reset = ?, token_expire = ? WHERE id = ?')
-                ->execute([hash('sha256', $token), maintenant(3600), $user['id']]);
-            $lien = BASE_URL . '/reinitialiser.php?token=' . $token;
+            $token = bin2hex(random_bytes(32));
+            $pdo->prepare('UPDATE utilisateur SET token_reset = ?, token_expire = ? WHERE id_utilisateur = ?')
+                ->execute([hash('sha256', $token), maintenant(3600), $user['id_utilisateur']]);
+            $lien = BASE_URL . '/reinit.php?token=' . $token;
             @mail($email, 'Boggle - Réinitialisation du mot de passe', "Lien valable 1 heure :\n$lien");
-            if (MODE_DEV) $lienDev = $lien;
+            if (MODE_DEV) {
+                $lienDev = $lien;
+            }
         }
-        // Même message dans tous les cas → on ne révèle pas quels e-mails existent
         $succes = 'Si un compte existe avec cet e-mail, un lien de réinitialisation a été envoyé.';
     }
 }
@@ -102,7 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body>
 <main class="carte">
   <h1 class="logo"><span>B</span><span>O</span><span>G</span><span>G</span><span>L</span><span>E</span></h1>
-  <p class="slogan">🎲 Trouvez un MAX de mots !</p>
+  <p class="slogan">Trouvez un MAX de mots !</p>
 
   <div class="onglets">
     <a class="onglet<?= $vue === 'connexion' ? ' actif' : '' ?>" href="?vue=connexion">Connexion</a>
@@ -112,7 +111,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <?php if ($erreur): ?><p class="message erreur"><?= e($erreur) ?></p><?php endif; ?>
   <?php if ($succes): ?><p class="message succes"><?= e($succes) ?></p><?php endif; ?>
   <?php if ($lienDev): ?>
-    <p class="message dev">🛠️ Mode démo : <a href="<?= e($lienDev) ?>">réinitialiser le mot de passe</a></p>
+    <p class="message dev">Mode démo : <a href="<?= e($lienDev) ?>">réinitialiser le mot de passe</a></p>
   <?php endif; ?>
 
   <?php if ($vue === 'connexion'): ?>
@@ -158,7 +157,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <input type="email" name="email" required autocomplete="email">
       </label>
       <button class="btn">Envoyer le lien</button>
-      <a href="?vue=connexion" class="lien">← Retour à la connexion</a>
+      <a href="?vue=connexion" class="lien">Retour à la connexion</a>
     </form>
   <?php endif; ?>
 </main>
