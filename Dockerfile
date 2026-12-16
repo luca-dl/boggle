@@ -25,27 +25,29 @@ RUN mkdir -p /build/module_l1/bin && \
 WORKDIR /build/module_l1bis
 COPY module_l1bis/ ./
 
-RUN mkdir -p /build/module_l1bis/target /tmp/jdict-classes && \
-    find src/main/java -name "*.java" > /tmp/sources.txt && \
+RUN set -eux; \
+    mkdir -p /build/module_l1bis/target /tmp/jdict-classes; \
+    find src/main/java -name "*.java" > /tmp/sources.txt; \
+    cat /tmp/sources.txt; \
     if [ -f pom.xml ]; then \
-      echo "=== Tentative Maven ===" && \
-      mvn -B -DskipTests package || echo "=== Echec Maven (voir ci-dessus) ==="; \
-    fi && \
+      echo "=== Lancement Maven ==="; \
+      mvn -B -DskipTests package; \
+    fi; \
     if [ ! -f target/jdict-all.jar ]; then \
       BUILT_JAR=$(find target -maxdepth 2 -name "*.jar" ! -name "original-*" 2>/dev/null | head -n 1 || true); \
       if [ -n "$BUILT_JAR" ]; then \
         cp "$BUILT_JAR" target/jdict-all.jar; \
       else \
         CP=$(find /root/.m2 /usr/share/java -name "*.jar" 2>/dev/null | tr '\n' ':' || true); \
-        echo "=== Compilation javac (classpath: ${CP:-vide}) ===" && \
+        echo "=== Lancement javac (CP=${CP:-none}) ==="; \
         if [ -n "$CP" ]; then \
           javac -encoding UTF-8 -cp "$CP" -d /tmp/jdict-classes @/tmp/sources.txt; \
         else \
           javac -encoding UTF-8 -d /tmp/jdict-classes @/tmp/sources.txt; \
-        fi && \
+        fi; \
         jar --create --file=target/jdict-all.jar -C /tmp/jdict-classes .; \
       fi; \
-    fi && \
+    fi; \
     ls -lh /build/module_l1bis/target/jdict-all.jar
 
 FROM php:8.3-apache
