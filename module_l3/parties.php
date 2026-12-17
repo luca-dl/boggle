@@ -54,14 +54,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$rowP) {
                 flash('Partie introuvable.');
             } else {
-                $d = json_decode((string) $rowP['donnees_partie'], true);
-                $hotePartie = is_array($d) ? (int) ($d['hote_id'] ?? 0) : 0;
-
                 $stmtPart = $pdo->prepare('SELECT 1 FROM participer WHERE id_partie = ? AND id_utilisateur = ?');
                 $stmtPart->execute([$idSuppr, $userId]);
                 $estParticipant = (bool) $stmtPart->fetch();
 
-                if (($hotePartie > 0 && $hotePartie === $userId) || ($hotePartie === 0 && $estParticipant) || $estParticipant) {
+                if ($estParticipant) {
+                    if ($pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
                     $pdo->beginTransaction();
                     try {
                         $pdo->prepare('DELETE FROM participer WHERE id_partie = ?')->execute([$idSuppr]);
@@ -69,7 +69,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $pdo->commit();
                         flash('Partie supprimée.');
                     } catch (Throwable $eSuppr) {
-                        $pdo->rollBack();
+                        if ($pdo->inTransaction()) {
+                            $pdo->rollBack();
+                        }
                         flash('Erreur SQL suppression : ' . $eSuppr->getMessage());
                     }
                 } else {
