@@ -177,35 +177,74 @@ function verifierDicoViaC(string $mot): ?bool
 
 function chercherDefinitionViaJava(string $motNormalise): array
 {
-    if (
-        !defined('BOGGLE_JDICT_JAR') || BOGGLE_JDICT_JAR === '' || !is_file(BOGGLE_JDICT_JAR) ||
-        !defined('BOGGLE_JDICT_PREFIX') || BOGGLE_JDICT_PREFIX === '' || !is_file(BOGGLE_JDICT_PREFIX . '.index')
-    ) {
-        return [];
-    }
-
-    $cmd = sprintf(
-        'java -cp %s fr.univ_eiffel.jdict.DictionarySearcher %s %s 2>/dev/null',
-        escapeshellarg(BOGGLE_JDICT_JAR),
-        escapeshellarg(BOGGLE_JDICT_PREFIX),
-        escapeshellarg(strtoupper(trim($motNormalise)))
-    );
-
-    exec($cmd, $output, $code);
-    if ($code !== 0 || empty($output)) {
-        return [];
-    }
-
+    $motClean = strtoupper(trim($motNormalise));
     $entrees = [];
-    foreach ($output as $ligne) {
-        $json = json_decode($ligne, true);
-        if (is_array($json) && isset($json['title'], $json['definitions'])) {
-            $entrees[] = $json;
+
+    if (
+        defined('BOGGLE_JDICT_JAR') && BOGGLE_JDICT_JAR !== '' && is_file(BOGGLE_JDICT_JAR) &&
+        defined('BOGGLE_JDICT_PREFIX') && BOGGLE_JDICT_PREFIX !== '' && is_file(BOGGLE_JDICT_PREFIX . '.index') &&
+        is_file(BOGGLE_JDICT_PREFIX . '.dict')
+    ) {
+        $cmd = sprintf(
+            'java -cp %s fr.univ_eiffel.jdict.DictionarySearcher %s %s 2>/dev/null',
+            escapeshellarg(BOGGLE_JDICT_JAR),
+            escapeshellarg(BOGGLE_JDICT_PREFIX),
+            escapeshellarg($motClean)
+        );
+
+        exec($cmd, $output, $code);
+        if ($code === 0 && !empty($output)) {
+            foreach ($output as $ligne) {
+                $json = json_decode($ligne, true);
+                if (is_array($json) && isset($json['title'], $json['definitions'])) {
+                    $entrees[] = $json;
+                }
+            }
         }
     }
+
+    if (empty($entrees) && $motClean !== '') {
+        $url = 'https://fr.wiktionary.org/api/rest_v1/page/definition/' . rawurlencode(mb_strtolower($motClean, 'UTF-8'));
+        $ctx = stream_context_create([
+            'http' => [
+                'timeout' => 4,
+                'header'  => "User-Agent: BoggleSAE/1.0\r\n",
+            ],
+        ]);
+        $json = @file_get_contents($url, false, $ctx);
+        if ($json !== false) {
+            $data = json_decode($json, true);
+            if (is_array($data)) {
+                $defs = [];
+                foreach ($data as $groupes) {
+                    if (!is_array($groupes)) {
+                        continue;
+                    }
+                    foreach ($groupes as $groupe) {
+                        if (empty($groupe['definitions']) || !is_array($groupe['definitions'])) {
+                            continue;
+                        }
+                        foreach ($groupe['definitions'] as $defItem) {
+                            $texte = trim(strip_tags((string) ($defItem['definition'] ?? '')));
+                            $texte = html_entity_decode($texte, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                            if ($texte !== '') {
+                                $defs[] = $texte;
+                            }
+                        }
+                    }
+                }
+                if (!empty($defs)) {
+                    $entrees[] = [
+                        'title'       => mb_strtolower($motClean, 'UTF-8'),
+                        'definitions' => $defs,
+                    ];
+                }
+            }
+        }
+    }
+
     return $entrees;
 }
-
 function nettoyerWikiTexte(string $texte): string
 {
     $texte = preg_replace('/\[\[(?:[^|\]]+\|)?([^\]]+)\]\]/u', '$1', $texte);
