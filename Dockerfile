@@ -64,9 +64,12 @@ COPY . /var/www/html/
 COPY --from=builder /build/module_l1/bin/ /var/www/html/module_l1/bin/
 COPY --from=builder /build/module_l1bis/target/jdict-all.jar /var/www/html/module_l1bis/target/jdict-all.jar
 
-# Optionnel : si tu as un lien direct vers definitions.dict (316 Mo), décommente et renseigne l'URL :
-# RUN curl -fsSL "TON_LIEN_DIRECT_DEFINITIONS_DICT" -o /var/www/html/module_l1bis/definitions.dict
-
+RUN if ls /var/www/html/module_l1bis/definitions.dict.part_* >/dev/null 2>&1; then \
+      cat /var/www/html/module_l1bis/definitions.dict.part_* > /var/www/html/module_l1bis/definitions.dict && \
+      rm -f /var/www/html/module_l1bis/definitions.dict.part_*; \
+    fi && \
+    ls -lh /var/www/html/module_l1bis/definitions.dict /var/www/html/module_l1bis/definitions.index
+    
 RUN chmod +x /var/www/html/module_l1/bin/* \
     && chown -R www-data:www-data /var/www/html
 
