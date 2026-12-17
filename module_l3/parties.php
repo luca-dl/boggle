@@ -44,12 +44,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $erreur = 'Formulaire expiré, merci de réessayer.';
     } elseif ($action === 'supprimer_partie') {
         $idSuppr = filter_input(INPUT_POST, 'id_partie', FILTER_VALIDATE_INT);
-        if ($idSuppr) {
+        if (!$idSuppr) {
+            flash('Identifiant de partie invalide.');
+        } else {
             $stmtP = $pdo->prepare('SELECT donnees_partie FROM partie WHERE id_partie = ?');
             $stmtP->execute([$idSuppr]);
             $rowP = $stmtP->fetch();
 
-            if ($rowP) {
+            if (!$rowP) {
+                flash('Partie introuvable.');
+            } else {
                 $d = json_decode((string) $rowP['donnees_partie'], true);
                 $hotePartie = is_array($d) ? (int) ($d['hote_id'] ?? 0) : 0;
 
@@ -57,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmtPart->execute([$idSuppr, $userId]);
                 $estParticipant = (bool) $stmtPart->fetch();
 
-                if (($hotePartie > 0 && $hotePartie === $userId) || ($hotePartie === 0 && $estParticipant)) {
+                if (($hotePartie > 0 && $hotePartie === $userId) || ($hotePartie === 0 && $estParticipant) || $estParticipant) {
                     $pdo->beginTransaction();
                     try {
                         $pdo->prepare('DELETE FROM participer WHERE id_partie = ?')->execute([$idSuppr]);
@@ -66,10 +70,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         flash('Partie supprimée.');
                     } catch (Throwable $eSuppr) {
                         $pdo->rollBack();
-                        $erreur = 'Impossible de supprimer la partie.';
+                        flash('Erreur SQL suppression : ' . $eSuppr->getMessage());
                     }
                 } else {
-                    $erreur = 'Seul l’hôte peut supprimer cette partie.';
+                    flash('Accès refusé : vous ne participez pas à cette partie.');
                 }
             }
         }
@@ -258,10 +262,10 @@ if ($id !== null && $id !== false) {
               </td>
               <td class="td-suppr">
                 <form method="post" action="parties.php" class="form-suppr-partie">
-                 <?= csrf_champ() ?>
-                <input type="hidden" name="action" value="supprimer_partie">
-                <input type="hidden" name="id_partie" value="<?= (int) $id ?>">
-                <button type="submit" class="btn-croix-rouge" title="Supprimer la partie" aria-label="Supprimer la partie">✕</button>
+                  <?= csrf_champ() ?>
+                  <input type="hidden" name="action" value="supprimer_partie">
+                  <input type="hidden" name="id_partie" value="<?= (int) $id ?>">
+                  <button type="submit" class="btn-croix-rouge" title="Supprimer la partie" aria-label="Supprimer la partie">✕</button>
                 </form>
               </td>
             </tr>
