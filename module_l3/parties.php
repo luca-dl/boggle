@@ -38,74 +38,105 @@ function decoderPartie(string $jsonBrut): array
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = post('action');
+
     if (!csrf_ok()) {
         $erreur = 'Formulaire expiré, merci de réessayer.';
-    } else {
-        $action = post('action');
+    } elseif ($action === 'supprimer_partie') {
+        $idSuppr = filter_input(INPUT_POST, 'id_partie', FILTER_VALIDATE_INT);
+        if ($idSuppr) {
+            $stmtP = $pdo->prepare('SELECT donnees_partie FROM partie WHERE id_partie = ?');
+            $stmtP->execute([$idSuppr]);
+            $rowP = $stmtP->fetch();
 
-        if ($action === 'creer') {
-            try {
-                $code = genererCodePartie($pdo);
-                $donnees = json_encode([
-                    'statut' => 'en_attente',
-                    'hote_id' => $userId,
-                    'taille' => 4,
-                    'duree' => 180,
-                    'grille' => [],
-                    'mots_trouves' => [],
-                ], JSON_UNESCAPED_UNICODE);
+            if ($rowP) {
+                $d = json_decode((string) $rowP['donnees_partie'], true);
+                $hotePartie = is_array($d) ? (int) ($d['hote_id'] ?? 0) : 0;
 
-                $stmt = $pdo->prepare(
-                    'INSERT INTO partie (code_partie, date_partie, donnees_partie) VALUES (?, CURRENT_TIMESTAMP, ?) RETURNING id_partie'
-                );
-                $stmt->execute([$code, $donnees]);
-                $idPartie = (int) $stmt->fetchColumn();
+                $stmtPart = $pdo->prepare('SELECT 1 FROM participer WHERE id_partie = ? AND id_utilisateur = ?');
+                $stmtPart->execute([$idSuppr, $userId]);
+                $estParticipant = (bool) $stmtPart->fetch();
 
-                $pdo->prepare(
-                    'INSERT INTO participer (id_partie, id_utilisateur, score, classement) VALUES (?, ?, 0, NULL)'
-                )->execute([$idPartie, $userId]);
-
-                flash("Partie créée (4×4 · 3 min) ! Code à partager : {$code}");
-                header('Location: jeu.php?id=' . $idPartie);
-                exit;
-            } catch (Throwable $ex) {
-                error_log($ex->getMessage());
-                $erreur = 'Erreur SQL : ' . $ex->getMessage();
-            }
-        } elseif ($action === 'rejoindre') {
-            $code = strtoupper(trim(post('code_partie')));
-            if (!preg_match('/^[A-Z0-9]{4,20}$/', $code)) {
-                $erreur = 'Format de code invalide.';
-            } else {
-                $stmt = $pdo->prepare('SELECT id_partie, donnees_partie FROM partie WHERE UPPER(code_partie) = ?');
-                $stmt->execute([$code]);
-                $partie = $stmt->fetch();
-
-                if (!$partie) {
-                    $erreur = 'Aucune partie trouvée avec ce code.';
+                if (($hotePartie > 0 && $hotePartie === $userId) || ($hotePartie === 0 && $estParticipant)) {
+                    $pdo->beginTransaction();
+                    try {
+                        $pdo->prepare('DELETE FROM participer WHERE id_partie = ?')->execute([$idSuppr]);
+                        $pdo->prepare('DELETE FROM partie WHERE id_partie = ?')->execute([$idSuppr]);
+                        $pdo->commit();
+                        flash('Partie supprimée.');
+                    } catch (Throwable $eSuppr) {
+                        $pdo->rollBack();
+                        $erreur = 'Impossible de supprimer la partie.';
+                    }
                 } else {
-                    $idPartie = (int) $partie['id_partie'];
-                    [, , $terminee] = decoderPartie((string) $partie['donnees_partie']);
+                    $erreur = 'Seul l’hôte peut supprimer cette partie.';
+                }
+            }
+        }
+        header('Location: parties.php');
+        exit;
+    } elseif ($action === 'creer') {
+        try {
+            $code = genererCodePartie($pdo);
+            $donnees = json_encode([
+                'statut' => 'en_attente',
+                'hote_id' => $userId,
+                'taille' => 4,
+                'duree' => 180,
+                'grille' => [],
+                'mots_trouves' => [],
+            ], JSON_UNESCAPED_UNICODE);
 
-                    $stmtCheck = $pdo->prepare('SELECT 1 FROM participer WHERE id_partie = ? AND id_utilisateur = ?');
-                    $stmtCheck->execute([$idPartie, $userId]);
+            $stmt = $pdo->prepare(
+                'INSERT INTO partie (code_partie, date_partie, donnees_partie) VALUES (?, CURRENT_TIMESTAMP, ?) RETURNING id_partie'
+            );
+            $stmt->execute([$code, $donnees]);
+            $idPartie = (int) $stmt->fetchColumn();
 
-                    if ($stmtCheck->fetch()) {
-                        flash("Vous êtes déjà inscrit dans la partie {$code}.");
-                        header('Location: jeu.php?id=' . $idPartie);
-                        exit;
-                    }
-                    if ($terminee) {
-                        $erreur = 'Cette partie est déjà terminée.';
-                    } else {
-                        $pdo->prepare(
-                            'INSERT INTO participer (id_partie, id_utilisateur, score, classement) VALUES (?, ?, 0, NULL)'
-                        )->execute([$idPartie, $userId]);
+            $pdo->prepare(
+                'INSERT INTO participer (id_partie, id_utilisateur, score, classement) VALUES (?, ?, 0, NULL)'
+            )->execute([$idPartie, $userId]);
 
-                        flash("Vous avez rejoint la partie {$code} !");
-                        header('Location: jeu.php?id=' . $idPartie);
-                        exit;
-                    }
+            flash("Partie créée (4×4 · 3 min) ! Code à partager : {$code}");
+            header('Location: jeu.php?id=' . $idPartie);
+            exit;
+        } catch (Throwable $ex) {
+            error_log($ex->getMessage());
+            $erreur = 'Erreur SQL : ' . $ex->getMessage();
+        }
+    } elseif ($action === 'rejoindre') {
+        $code = strtoupper(trim(post('code_partie')));
+        if (!preg_match('/^[A-Z0-9]{4,20}$/', $code)) {
+            $erreur = 'Format de code invalide.';
+        } else {
+            $stmt = $pdo->prepare('SELECT id_partie, donnees_partie FROM partie WHERE UPPER(code_partie) = ?');
+            $stmt->execute([$code]);
+            $partie = $stmt->fetch();
+
+            if (!$partie) {
+                $erreur = 'Aucune partie trouvée avec ce code.';
+            } else {
+                $idPartie = (int) $partie['id_partie'];
+                [, , $terminee] = decoderPartie((string) $partie['donnees_partie']);
+
+                $stmtCheck = $pdo->prepare('SELECT 1 FROM participer WHERE id_partie = ? AND id_utilisateur = ?');
+                $stmtCheck->execute([$idPartie, $userId]);
+
+                if ($stmtCheck->fetch()) {
+                    flash("Vous êtes déjà inscrit dans la partie {$code}.");
+                    header('Location: jeu.php?id=' . $idPartie);
+                    exit;
+                }
+                if ($terminee) {
+                    $erreur = 'Cette partie est déjà terminée.';
+                } else {
+                    $pdo->prepare(
+                        'INSERT INTO participer (id_partie, id_utilisateur, score, classement) VALUES (?, ?, 0, NULL)'
+                    )->execute([$idPartie, $userId]);
+
+                    flash("Vous avez rejoint la partie {$code} !");
+                    header('Location: jeu.php?id=' . $idPartie);
+                    exit;
                 }
             }
         }
@@ -209,7 +240,7 @@ if ($id !== null && $id !== false) {
     <div class="tableau">
       <table>
         <thead>
-          <tr><th>Code</th><th>Date</th><th>Joueurs</th><th>Mots trouvés</th><th>Score</th><th>Statut</th><th>Action</th></tr>
+          <tr><th>Code</th><th>Date</th><th>Joueurs</th><th>Mots trouvés</th><th>Score</th><th>Statut</th><th>Action</th><th></th></tr>
         </thead>
         <tbody>
           <?php foreach ($parties as $id => $p): ?>
@@ -224,6 +255,14 @@ if ($id !== null && $id !== false) {
                 <a class="btn btn-petit <?= $p['terminee'] ? '' : 'btn-jouer' ?>" href="jeu.php?id=<?= (int) $id ?>">
                   <?= $p['terminee'] ? 'Résultats' : 'Jouer' ?>
                 </a>
+              </td>
+              <td style="text-align:right;">
+                <form method="post" action="parties.php" onsubmit="return confirm('Supprimer cette partie ?');" style="display:inline;">
+                  <?= csrf_champ() ?>
+                  <input type="hidden" name="action" value="supprimer_partie">
+                  <input type="hidden" name="id_partie" value="<?= (int) $id ?>">
+                  <button type="submit" title="Supprimer la partie" aria-label="Supprimer la partie" style="background:transparent;border:none;color:#e11d48;font-weight:700;font-size:1.15rem;cursor:pointer;padding:2px 6px;line-height:1;">✕</button>
+                </form>
               </td>
             </tr>
           <?php endforeach; ?>
