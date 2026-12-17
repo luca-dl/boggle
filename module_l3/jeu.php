@@ -33,6 +33,34 @@ function normaliserMot(string $mot): string
     return preg_replace('/[^A-Z]/', '', $mot) ?? '';
 }
 
+function assurerUtf8(string $texte): string
+{
+    if ($texte === '' || mb_check_encoding($texte, 'UTF-8')) {
+        return $texte;
+    }
+    $converti = @mb_convert_encoding($texte, 'UTF-8', 'Windows-1252,ISO-8859-1,UTF-8');
+    if (is_string($converti) && $converti !== '' && mb_check_encoding($converti, 'UTF-8')) {
+        return $converti;
+    }
+    return mb_scrub($texte, 'UTF-8');
+}
+
+function normaliserEntreeDefinition(mixed $item): mixed
+{
+    if (is_string($item)) {
+        return assurerUtf8($item);
+    }
+    if (is_array($item)) {
+        $res = [];
+        foreach ($item as $cle => $val) {
+            $clePropre = is_string($cle) ? assurerUtf8($cle) : $cle;
+            $res[$clePropre] = normaliserEntreeDefinition($val);
+        }
+        return $res;
+    }
+    return $item;
+}
+
 function grilleViaC(int $taille): ?array
 {
     if (!is_executable(BOGGLE_BIN_GRID_BUILD) || BOGGLE_FICHIER_FREQ === '') {
@@ -186,7 +214,7 @@ function chercherDefinitionViaJava(string $motNormalise): array
         is_file(BOGGLE_JDICT_PREFIX . '.dict')
     ) {
         $cmd = sprintf(
-            'java -cp %s fr.univ_eiffel.jdict.DictionarySearcher %s %s 2>/dev/null',
+            'java -Dfile.encoding=UTF-8 -cp %s fr.univ_eiffel.jdict.DictionarySearcher %s %s 2>/dev/null',
             escapeshellarg(BOGGLE_JDICT_JAR),
             escapeshellarg(BOGGLE_JDICT_PREFIX),
             escapeshellarg($motClean)
@@ -195,9 +223,10 @@ function chercherDefinitionViaJava(string $motNormalise): array
         exec($cmd, $output, $code);
         if ($code === 0 && !empty($output)) {
             foreach ($output as $ligne) {
-                $json = json_decode($ligne, true);
+                $ligneUtf8 = assurerUtf8((string) $ligne);
+                $json = json_decode($ligneUtf8, true);
                 if (is_array($json) && isset($json['title'], $json['definitions'])) {
-                    $entrees[] = $json;
+                    $entrees[] = normaliserEntreeDefinition($json);
                 }
             }
         }
@@ -219,12 +248,12 @@ function chercherDefinitionViaJava(string $motNormalise): array
         curl_close($ch);
 
         if ($json !== false && $httpCode === 200) {
-            $data = json_decode($json, true);
+            $data = json_decode(assurerUtf8((string) $json), true);
             $pages = $data['query']['pages'] ?? [];
             foreach ($pages as $page) {
                 if (!empty($page['extract'])) {
                     $lignes = array_filter(
-                        array_map('trim', explode("\n", (string) $page['extract'])),
+                        array_map('trim', explode("\n", assurerUtf8((string) $page['extract']))),
                         static fn($l) => $l !== '' && mb_strlen($l) > 15
                     );
                     $defs = array_slice(array_values($lignes), 0, 5);
@@ -242,8 +271,10 @@ function chercherDefinitionViaJava(string $motNormalise): array
 
     return $entrees;
 }
+
 function nettoyerWikiTexte(string $texte): string
 {
+    $texte = assurerUtf8($texte);
     $texte = preg_replace('/\[\[(?:[^|\]]+\|)?([^\]]+)\]\]/u', '$1', $texte);
     $texte = preg_replace('/\{\{[^}]+\}\}/u', '', $texte);
     $texte = str_replace(["'''", "''"], '', $texte);
