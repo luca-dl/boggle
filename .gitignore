@@ -54,3 +54,10 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Autoriser uniquement les fichiers de dictionnaire/définitions nécessaires à l'exécution
+!module_l1bis/definitions.dict
+!module_l1bis/definitions.index
+!module_l1bis/dico.lex
+!module_l1bis/frequences.txt
+module_l1bis/definitions.dict
