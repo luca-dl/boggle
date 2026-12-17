@@ -47,36 +47,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$idSuppr) {
             flash('Identifiant de partie invalide.');
         } else {
-            $stmtP = $pdo->prepare('SELECT donnees_partie FROM partie WHERE id_partie = ?');
-            $stmtP->execute([$idSuppr]);
-            $rowP = $stmtP->fetch();
+            try {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
 
-            if (!$rowP) {
-                flash('Partie introuvable.');
-            } else {
-                $stmtPart = $pdo->prepare('SELECT 1 FROM participer WHERE id_partie = ? AND id_utilisateur = ?');
-                $stmtPart->execute([$idSuppr, $userId]);
-                $estParticipant = (bool) $stmtPart->fetch();
-
-                if ($estParticipant) {
+                $stmtP = $pdo->prepare('SELECT id_partie FROM partie WHERE id_partie = ?');
+                $stmtP->execute([$idSuppr]);
+                if (!$stmtP->fetch()) {
+                    flash('Partie introuvable.');
+                } else {
+                    $stmtPart = $pdo->prepare('SELECT 1 FROM participer WHERE id_partie = ? AND id_utilisateur = ?');
+                    $stmtPart->execute([$idSuppr, $userId]);
+                    if (!$stmtPart->fetch()) {
+                        flash('Accès refusé : vous ne participez pas à cette partie.');
+                    } else {
+                        $pdo->prepare('DELETE FROM participer WHERE id_partie = ?')->execute([$idSuppr]);
+                        $pdo->prepare('DELETE FROM partie WHERE id_partie = ?')->execute([$idSuppr]);
+                        flash('Partie supprimée.');
+                    }
+                }
+            } catch (Throwable $eSuppr) {
+                try {
                     if ($pdo->inTransaction()) {
                         $pdo->rollBack();
                     }
-                    $pdo->beginTransaction();
-                    try {
-                        $pdo->prepare('DELETE FROM participer WHERE id_partie = ?')->execute([$idSuppr]);
-                        $pdo->prepare('DELETE FROM partie WHERE id_partie = ?')->execute([$idSuppr]);
-                        $pdo->commit();
-                        flash('Partie supprimée.');
-                    } catch (Throwable $eSuppr) {
-                        if ($pdo->inTransaction()) {
-                            $pdo->rollBack();
-                        }
-                        flash('Erreur SQL suppression : ' . $eSuppr->getMessage());
-                    }
-                } else {
-                    flash('Accès refusé : vous ne participez pas à cette partie.');
+                } catch (Throwable $ignored) {
                 }
+                flash('Erreur SQL suppression : ' . $eSuppr->getMessage());
             }
         }
         header('Location: parties.php');
