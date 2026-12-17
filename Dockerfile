@@ -45,12 +45,15 @@ RUN set -eux; \
 FROM php:8.3-apache
 
 ENV DEBIAN_FRONTEND=noninteractive
+ENV APACHE_DOCUMENT_ROOT=/var/www/html/module_l3
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        libpq-dev \
        default-jre-headless \
     && docker-php-ext-install pdo_pgsql \
+    && sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
+    && sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf \
     && a2enmod rewrite headers \
     && rm -rf /var/lib/apt/lists/*
 
