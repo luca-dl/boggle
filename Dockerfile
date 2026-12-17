@@ -51,6 +51,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        libpq-dev \
        default-jre-headless \
+       curl \
     && docker-php-ext-install pdo_pgsql \
     && sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
     && sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf \
@@ -60,9 +61,13 @@ RUN apt-get update \
 WORKDIR /var/www/html
 
 COPY . /var/www/html/
-COPY --from=builder /build/module_l1/bin/ /var/www/module_l1/bin/
-COPY --from=builder /build/module_l1bis/target/jdict-all.jar /var/www/module_l1bis/target/jdict-all.jar
+COPY --from=builder /build/module_l1/bin/ /var/www/html/module_l1/bin/
+COPY --from=builder /build/module_l1bis/target/jdict-all.jar /var/www/html/module_l1bis/target/jdict-all.jar
 
-RUN chown -R www-data:www-data /var/www/html /var/www/module_l1 /var/www/module_l1bis
+# Optionnel : si tu as un lien direct vers definitions.dict (316 Mo), décommente et renseigne l'URL :
+# RUN curl -fsSL "TON_LIEN_DIRECT_DEFINITIONS_DICT" -o /var/www/html/module_l1bis/definitions.dict
+
+RUN chmod +x /var/www/html/module_l1/bin/* \
+    && chown -R www-data:www-data /var/www/html
 
 EXPOSE 80
