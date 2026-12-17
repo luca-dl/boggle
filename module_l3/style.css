@@ -789,3 +789,28 @@ button.btn-deconnexion:hover {
 .page-parties .chat-ligne:last-child {
   margin-bottom: 0;
 }
+
+.td-suppr {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.form-suppr-partie {
+  display: inline;
+  margin: 0;
+}
+
+.btn-croix-rouge {
+  background: transparent;
+  border: none;
+  color: #e11d48;
+  font-weight: 700;
+  font-size: 1.15rem;
+  line-height: 1;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+.btn-croix-rouge:hover {
+  color: #be123c;
+}

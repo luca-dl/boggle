@@ -256,12 +256,12 @@ if ($id !== null && $id !== false) {
                   <?= $p['terminee'] ? 'Résultats' : 'Jouer' ?>
                 </a>
               </td>
-              <td style="text-align:right;">
-                <form method="post" action="parties.php" onsubmit="return confirm('Supprimer cette partie ?');" style="display:inline;">
-                  <?= csrf_champ() ?>
-                  <input type="hidden" name="action" value="supprimer_partie">
-                  <input type="hidden" name="id_partie" value="<?= (int) $id ?>">
-                  <button type="submit" title="Supprimer la partie" aria-label="Supprimer la partie" style="background:transparent;border:none;color:#e11d48;font-weight:700;font-size:1.15rem;cursor:pointer;padding:2px 6px;line-height:1;">✕</button>
+              <td class="td-suppr">
+                <form method="post" action="parties.php" class="form-suppr-partie">
+                 <?= csrf_champ() ?>
+                <input type="hidden" name="action" value="supprimer_partie">
+                <input type="hidden" name="id_partie" value="<?= (int) $id ?>">
+                <button type="submit" class="btn-croix-rouge" title="Supprimer la partie" aria-label="Supprimer la partie">✕</button>
                 </form>
               </td>
             </tr>
