@@ -38,9 +38,8 @@ define('DUREE_SESSION', 30 * 60);
 define('MAX_TENTATIVES', 5);
 define('FENETRE_TENTATIVES', 15 * 60);
 
-function e($t)
-{
-    return htmlspecialchars((string) ($t ?? ''), ENT_QUOTES, 'UTF-8');
+function e(mixed $valeur): string{
+    return htmlspecialchars((string) $valeur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
 function erreur_fatale($msg)

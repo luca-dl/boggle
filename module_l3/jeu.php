@@ -1,6 +1,7 @@
 <?php
 require 'config.php';
 exiger_connexion();
+header('Content-Type: text/html; charset=UTF-8');
 
 $userId = (int) $_SESSION['user_id'];
 $pseudo = (string) $_SESSION['pseudo'];

@@ -129,22 +129,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 }
             }
-        } elseif ($action === 'mdp') {
-            $ancienMdp = post('ancien_mdp');
-            $nouveauMdp = post('nouveau_mdp');
-            $confirmMdp = post('confirm_mdp');
-
-            if (!password_verify($ancienMdp, $user['mot_de_passe'])) {
-                $erreur = 'Mot de passe actuel incorrect.';
-            } elseif (!mdp_valide($nouveauMdp)) {
-                $erreur = 'Nouveau mot de passe : 8 caractères minimum, avec au moins une lettre et un chiffre.';
-            } elseif ($nouveauMdp !== $confirmMdp) {
-                $erreur = 'Les nouveaux mots de passe ne correspondent pas.';
+        } elseif ($action === 'reset_mdp_mail') {
+            $emailCible = (string) ($user['email'] ?? '');
+            if (!filter_var($emailCible, FILTER_VALIDATE_EMAIL)) {
+                $erreur = 'Aucune adresse e-mail valide associée à ce compte.';
             } else {
-                $pdo->prepare('UPDATE utilisateur SET mot_de_passe = ? WHERE id_utilisateur = ?')
-                    ->execute([password_hash($nouveauMdp, PASSWORD_DEFAULT), $userId]);
-                session_regenerate_id(true);
-                flash('Mot de passe modifié avec succès.');
+                $token = bin2hex(random_bytes(32));
+                $expireTs = time() + 3600;
+
+                $_SESSION['reset_mdp'] = [
+                    'user_id'    => $userId,
+                    'token_hash' => hash('sha256', $token),
+                    'expires_at' => $expireTs,
+                ];
+
+                $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+                $host = $_SERVER['HTTP_HOST'] ?? 'boggle-58f0.onrender.com';
+                $dir = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/module_l3/profil.php'), '/\\');
+                $lienReset = "{$scheme}://{$host}{$dir}/reset_password.php?token=" . urlencode($token);
+
+                $sujet = 'Réinitialisation de votre mot de passe – Boggle';
+                $corps = "Bonjour {$user['pseudo']},\n\n"
+                    . "Vous avez demandé la réinitialisation de votre mot de passe.\n"
+                    . "Cliquez sur ce lien (valable 1 heure) pour définir un nouveau mot de passe :\n"
+                    . "{$lien}\n\n"
+                    . "Si vous n’êtes pas à l’origine de cette demande, ignorez ce message.";
+                $entetes = "Content-Type: text/plain; charset=UTF-8\r\nFrom: noreply@boggle.local";
+
+                @mail($emailCible, $sujet, $corps, $entetes);
+                flash('Un e-mail de réinitialisation a été envoyé à ' . $emailCible . '.');
                 header('Location: profil.php');
                 exit;
             }
@@ -246,20 +259,12 @@ $avatarUrl = !empty($user['avatar']) && is_file(__DIR__ . '/' . $user['avatar'])
     </section>
 
     <section class="boite-action">
-      <h2 class="titre">Changer de mot de passe</h2>
+      <h2 class="titre">Mot de passe</h2>
+      <p class="info">Pour changer votre mot de passe, un lien de réinitialisation (valable 1 heure) sera envoyé à <strong><?= e($user['email']) ?></strong>.</p>
       <form method="post" class="formulaire">
         <?= csrf_champ() ?>
-        <input type="hidden" name="action" value="mdp">
-        <label>Mot de passe actuel
-          <input type="password" name="ancien_mdp" required autocomplete="current-password">
-        </label>
-        <label>Nouveau mot de passe <small>(8 caractères min., lettre + chiffre)</small>
-          <input type="password" name="nouveau_mdp" required minlength="8" maxlength="72" autocomplete="new-password">
-        </label>
-        <label>Confirmer le nouveau mot de passe
-          <input type="password" name="confirm_mdp" required autocomplete="new-password">
-        </label>
-        <button class="btn">Modifier le mot de passe</button>
+        <input type="hidden" name="action" value="reset_mdp_mail">
+        <button type="submit" class="btn">Réinitialiser par e-mail</button>
       </form>
     </section>
   </div>
