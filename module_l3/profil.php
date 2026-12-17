@@ -71,10 +71,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         } elseif ($action === 'avatar') {
             if (post('supprimer_avatar') === '1') {
-                if (!empty($user['avatar']) && str_starts_with((string) $user['avatar'], 'uploads/')) {
-                    $ancien = __DIR__ . '/' . $user['avatar'];
-                    if (is_file($ancien)) {
-                        @unlink($ancien);
+                $cheminActuel = ltrim((string) ($user['avatar'] ?? ''), '/');
+                if ($cheminActuel !== '' && str_starts_with($cheminActuel, 'uploads/')) {
+                    $fichierDisque = __DIR__ . '/' . basename($cheminActuel);
+                    $fichierUploads = __DIR__ . '/' . $cheminActuel;
+                    if (is_file($fichierUploads)) {
+                        @unlink($fichierUploads);
+                    } elseif (is_file($fichierDisque)) {
+                        @unlink($fichierDisque);
                     }
                 }
                 $pdo->prepare('UPDATE utilisateur SET avatar = NULL WHERE id_utilisateur = ?')->execute([$userId]);
@@ -111,10 +115,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if (!move_uploaded_file($_FILES['avatar']['tmp_name'], $destination)) {
                         $erreur = 'Échec de l’enregistrement de l’image.';
                     } else {
-                        if (!empty($user['avatar']) && str_starts_with((string) $user['avatar'], 'uploads/')) {
-                            $ancien = __DIR__ . '/' . $user['avatar'];
-                            if (is_file($ancien)) {
-                                @unlink($ancien);
+                        $ancienRel = ltrim((string) ($user['avatar'] ?? ''), '/');
+                        if ($ancienRel !== '' && str_starts_with($ancienRel, 'uploads/')) {
+                            $ancienFichier = __DIR__ . '/' . $ancienRel;
+                            if (is_file($ancienFichier)) {
+                                @unlink($ancienFichier);
                             }
                         }
 
@@ -166,7 +171,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $estPublic = filter_var($user['profil_public'], FILTER_VALIDATE_BOOLEAN);
-$avatarUrl = !empty($user['avatar']) && is_file(__DIR__ . '/' . $user['avatar']) ? $user['avatar'] : '';
+
+$avatarRel = ltrim((string) ($user['avatar'] ?? ''), '/');
+if ($avatarRel !== '' && !str_starts_with($avatarRel, 'uploads/')) {
+    $avatarRel = 'uploads/' . basename($avatarRel);
+}
+$avatarUrl = ($avatarRel !== '' && is_file(__DIR__ . '/' . $avatarRel)) ? $avatarRel : '';
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -224,12 +234,12 @@ $avatarUrl = !empty($user['avatar']) && is_file(__DIR__ . '/' . $user['avatar'])
         <button class="btn">Mettre à jour l’avatar</button>
       </form>
 
-      <?php if ($avatarUrl !== ''): ?>
+      <?php if ($avatarRel !== ''): ?>
         <form method="post" class="formulaire">
           <?= csrf_champ() ?>
           <input type="hidden" name="action" value="avatar">
           <input type="hidden" name="supprimer_avatar" value="1">
-          <button class="btn-secondaire sans-marge">Supprimer l’avatar</button>
+          <button type="submit" class="btn-secondaire sans-marge">Supprimer l’avatar</button>
         </form>
       <?php endif; ?>
     </section>
