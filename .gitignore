@@ -26,8 +26,7 @@ data/
 *.backup
 
 # Uploads et dépendances locales
-module_l3/public/uploads/*
-!module_l3/public/uploads/.htaccess
+module_l3/uploads/*
 /vendor/
 /module_l3/vendor/
 /module_l3/phpmailer/
