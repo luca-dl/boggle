@@ -146,7 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
                 $host = $_SERVER['HTTP_HOST'] ?? 'boggle-58f0.onrender.com';
                 $dir = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/module_l3/profil.php'), '/\\');
-                $lienReset = "{$scheme}://{$host}{$dir}/reset_password.php?token=" . urlencode($token);
+                $lien = "{$scheme}://{$host}{$dir}/reset_password.php?token=" . urlencode($token);
 
                 $sujet = 'Réinitialisation de votre mot de passe – Boggle';
                 $corps = "Bonjour {$user['pseudo']},\n\n"
