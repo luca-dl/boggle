@@ -214,7 +214,7 @@ function chercherDefinitionViaJava(string $motNormalise): array
         is_file(BOGGLE_JDICT_PREFIX . '.dict')
     ) {
         $cmd = sprintf(
-            'java -Dfile.encoding=UTF-8 -cp %s fr.univ_eiffel.jdict.DictionarySearcher %s %s 2>/dev/null',
+            'LANG=C.UTF-8 LC_ALL=C.UTF-8 java -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -cp %s fr.univ_eiffel.jdict.DictionarySearcher %s %s 2>/dev/null',
             escapeshellarg(BOGGLE_JDICT_JAR),
             escapeshellarg(BOGGLE_JDICT_PREFIX),
             escapeshellarg($motClean)

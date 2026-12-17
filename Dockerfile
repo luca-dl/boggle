@@ -42,6 +42,9 @@ RUN set -eux; \
     ls -lh /build/module_l1bis/target/jdict-all.jar
 
 
+ENV LANG=C.UTF-8
+ENV LC_ALL=C.UTF-8
+
 FROM php:8.3-apache
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -69,7 +72,7 @@ RUN if ls /var/www/html/module_l1bis/definitions.dict.part_* >/dev/null 2>&1; th
       rm -f /var/www/html/module_l1bis/definitions.dict.part_*; \
     fi && \
     ls -lh /var/www/html/module_l1bis/definitions.dict /var/www/html/module_l1bis/definitions.index
-    
+
 RUN chmod +x /var/www/html/module_l1/bin/* \
     && chown -R www-data:www-data /var/www/html
 
