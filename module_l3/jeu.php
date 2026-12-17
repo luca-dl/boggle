@@ -204,40 +204,37 @@ function chercherDefinitionViaJava(string $motNormalise): array
     }
 
     if (empty($entrees) && $motClean !== '') {
-        $url = 'https://fr.wiktionary.org/api/rest_v1/page/definition/' . rawurlencode(mb_strtolower($motClean, 'UTF-8'));
-        $ctx = stream_context_create([
-            'http' => [
-                'timeout' => 4,
-                'header'  => "User-Agent: BoggleSAE/1.0\r\n",
-            ],
+        $motLower = mb_strtolower($motClean, 'UTF-8');
+        $url = 'https://fr.wiktionary.org/w/api.php?action=query&prop=extracts&explaintext=1&exsectionformat=plain&format=json&titles=' . rawurlencode($motLower);
+
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 5,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_USERAGENT      => 'BoggleSAE/1.0 (https://boggle-58f0.onrender.com)',
         ]);
-        $json = @file_get_contents($url, false, $ctx);
-        if ($json !== false) {
+        $json = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($json !== false && $httpCode === 200) {
             $data = json_decode($json, true);
-            if (is_array($data)) {
-                $defs = [];
-                foreach ($data as $groupes) {
-                    if (!is_array($groupes)) {
-                        continue;
+            $pages = $data['query']['pages'] ?? [];
+            foreach ($pages as $page) {
+                if (!empty($page['extract'])) {
+                    $lignes = array_filter(
+                        array_map('trim', explode("\n", (string) $page['extract'])),
+                        static fn($l) => $l !== '' && mb_strlen($l) > 15
+                    );
+                    $defs = array_slice(array_values($lignes), 0, 5);
+                    if (!empty($defs)) {
+                        $entrees[] = [
+                            'title'       => $motLower,
+                            'definitions' => $defs,
+                        ];
                     }
-                    foreach ($groupes as $groupe) {
-                        if (empty($groupe['definitions']) || !is_array($groupe['definitions'])) {
-                            continue;
-                        }
-                        foreach ($groupe['definitions'] as $defItem) {
-                            $texte = trim(strip_tags((string) ($defItem['definition'] ?? '')));
-                            $texte = html_entity_decode($texte, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-                            if ($texte !== '') {
-                                $defs[] = $texte;
-                            }
-                        }
-                    }
-                }
-                if (!empty($defs)) {
-                    $entrees[] = [
-                        'title'       => mb_strtolower($motClean, 'UTF-8'),
-                        'definitions' => $defs,
-                    ];
+                    break;
                 }
             }
         }
